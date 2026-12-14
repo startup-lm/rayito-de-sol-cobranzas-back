@@ -1,0 +1,7 @@
+.git
+.env*
+target
+*.pem
+*.key
+*.p12
+*.jks

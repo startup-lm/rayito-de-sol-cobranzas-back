@@ -1,0 +1,21 @@
+# Build
+target/
+
+# Secretos y credenciales: nunca se suben
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.crt
+*.csr
+*.cer
+
+# IDE y sistema
+.idea/
+*.iml
+.vscode/
+.DS_Store
+.claude/settings.local.json
