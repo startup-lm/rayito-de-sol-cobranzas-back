@@ -18,7 +18,7 @@ API de cobranzas del Jardín Rayito de Sol (back). La consume el front `rayitos-
 | `./mvnw spring-boot:run` | Levanta el servicio contra el proyecto de testing |
 | `supabase db push` | Aplica migraciones; solo contra testing |
 
-## Estructura (paquete base: `ar.com.rayitodesol.cobranzas`)
+## Estructura (el paquete base se define en el paso 1 y se anota acá)
 - `domain/`: reglas de negocio puras. Sin Spring, sin I/O, sin acceso a la base. Todo cambio lleva tests.
 - `api/`: controladores y DTOs.
 - `persistence/`: acceso a datos.
@@ -35,8 +35,8 @@ API de cobranzas del Jardín Rayito de Sol (back). La consume el front `rayitos-
 - **Datos personales:** del menor solo se guardan nombre y sala.
 
 ## Idioma
-- Código y nombres de tablas y columnas en inglés.
-- Documentación, nombres de ramas y mensajes de commit en español.
+- Código, nombres de tablas y columnas, y commits en inglés.
+- Documentación en español.
 
 ## Tests
 - Todo cambio lleva tests; los de `domain/` son unitarios y no tocan la base.
@@ -45,8 +45,8 @@ API de cobranzas del Jardín Rayito de Sol (back). La consume el front `rayitos-
 - Para pruebas de integración contra una base, decidir en el paso 4 el enfoque. Testcontainers requiere Docker, que el equipo evitó en el front, y el proyecto de testing es compartido.
 
 ## Git
-- `main` es el entorno de testing. Se trabaja en ramas con nombre en español (`feature/<slug>`, `fix/<slug>`) y se mergea a `main` por pull request.
-- Mensajes de commit en español, con prefijo de Conventional Commits (`feat:`, `fix:`, `chore:`...).
+- `main` es el entorno de testing. Se trabaja en `task/<slug>` y se mergea a `main` por pull request.
+- Commits en inglés con Conventional Commits.
 - Cada PR sube la versión del `pom.xml` (mientras sea 0.x, `feat` sube el minor y `fix` el patch) y agrega una entrada en `CHANGELOG.md`.
 - Al mergear, se crea el tag `vX.Y.Z` sobre el merge commit.
 
@@ -58,7 +58,7 @@ API de cobranzas del Jardín Rayito de Sol (back). La consume el front `rayitos-
 
 ## Plan de la etapa 1
 1. Esqueleto del repo: `pom.xml`, wrapper de Maven, `Dockerfile`, `.gitignore` que excluya `.env*`, certificados y claves, `.env.example` sin valores, este archivo y la integración continua. Terminado cuando un PR vacío pasa en verde.
-2. Traer las migraciones: copiar `supabase/migrations/` y `config.toml` del front sin cambiar nombres ni fechas y enlazar el proyecto de testing. Terminado cuando `supabase db push --dry-run` no encuentra cambios pendientes.
+2. Traer las migraciones: copiar `supabase/migrations/` y `config.toml` del front sin cambiar nombres ni fechas y enlazar el proyecto de testing, que se crea nuevo porque todavía no existe. Las migraciones nunca se aplicaron en ningún lado, así que pueden tener errores. Terminado cuando `supabase db push --dry-run` muestra todas las migraciones por aplicar y `supabase db push` las aplica sin errores en la base vacía.
 3. Portar las reglas de la cuota a Java con sus tests en JUnit. Terminado cuando todos los casos de `fee.test.ts` pasan.
 4. Autenticación y jardín: validar el token de Supabase con Spring Security, resolver `school_id` y rol, y fijarlos en cada transacción. Terminado cuando una petición sin token recibe 401 y la prueba de aislamiento entre jardines pasa.
 5. Datos y endpoints de configuración (precios y parámetros) y de familias con alumnos, con tests. La base rechaza una jornada que el grupo de sala no ofrece.
