@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.10.0
+
+- Contrato propuesto de la etapa 2 en `docs/openapi-etapa-2.yaml`, con un test que comprueba su estructura.
+
 ## 0.9.0
 
 - Usuario `cobranzas_api` con permisos mínimos para la conexión de la API.

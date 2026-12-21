@@ -1,0 +1,719 @@
+openapi: 3.0.3
+info:
+  title: Cobranzas Rayito de Sol (contrato de la etapa 2)
+  version: "2"
+  description: |
+    Contrato propuesto para conectar el front. Es la especificación: el back lo implementa en los pasos 2 a 10
+    de la etapa 2 y, al final, el contrato generado desde el código tiene que coincidir con este archivo.
+    Convenciones: JSON en inglés y camelCase; montos en pesos enteros; períodos "YYYY-MM"; fechas "YYYY-MM-DD";
+    valores de enums en minúscula. Los totales los calcula siempre el back. Solo la administración escribe;
+    una familia solo lee lo suyo.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+tags:
+  - name: Sesión
+  - name: Configuración
+  - name: Familias
+  - name: Liquidación
+  - name: Ajuste
+paths:
+  /api/me:
+    get:
+      tags: [Sesión]
+      operationId: getMe
+      summary: Jardín y rol del usuario autenticado
+      responses:
+        "200": { description: Sesión, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/settings:
+    get:
+      tags: [Configuración]
+      operationId: getSettings
+      summary: Toda la configuración del jardín
+      responses:
+        "200": { description: Configuración, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+  /api/settings/billing:
+    put:
+      tags: [Configuración]
+      operationId: saveBillingSettings
+      summary: Vencimiento, recargo y monto de materiales
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BillingSettings" } } } }
+      responses:
+        "204": { description: Guardado }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/settings/sibling-discounts:
+    put:
+      tags: [Configuración]
+      operationId: saveSiblingDiscounts
+      summary: Descuento por hermanos, escalonado
+      description: Reemplaza la lista. Sin filas no hay descuento. Los valores están pendientes con el cliente.
+      requestBody: { required: true, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SiblingDiscount" } } } } }
+      responses:
+        "204": { description: Guardado }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /api/rooms:
+    post:
+      tags: [Configuración]
+      operationId: createRoom
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RoomInput" } } } }
+      responses:
+        "201": { $ref: "#/components/responses/Created" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/rooms/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      tags: [Configuración]
+      operationId: updateRoom
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RoomInput" } } } }
+      responses:
+        "204": { description: Guardado }
+        "404": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [Configuración]
+      operationId: deleteRoom
+      responses:
+        "204": { description: Eliminada }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/schedule-options:
+    post:
+      tags: [Configuración]
+      operationId: createScheduleOption
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScheduleOptionInput" } } } }
+      responses:
+        "201": { $ref: "#/components/responses/Created" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/schedule-options/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      tags: [Configuración]
+      operationId: updateScheduleOption
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScheduleOptionInput" } } } }
+      responses:
+        "204": { description: Guardada }
+        "404": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [Configuración]
+      operationId: deleteScheduleOption
+      responses:
+        "204": { description: Eliminada }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/schedule-options/{id}/materials-months:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      tags: [Configuración]
+      operationId: saveMaterialsMonths
+      summary: Meses en que se cobran los materiales de una jornada
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Months" } } } }
+      responses:
+        "204": { description: Guardado }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/addons:
+    post:
+      tags: [Configuración]
+      operationId: createAddon
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AddonInput" } } } }
+      responses:
+        "201": { $ref: "#/components/responses/Created" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/addons/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      tags: [Configuración]
+      operationId: updateAddon
+      description: Un adicional con líneas de liquidación no se borra; se desactiva con `active`.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AddonInput" } } } }
+      responses:
+        "204": { description: Guardado }
+        "404": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [Configuración]
+      operationId: deleteAddon
+      responses:
+        "204": { description: Eliminado }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/enrollments/{schoolYear}:
+    parameters: [{ name: schoolYear, in: path, required: true, schema: { type: integer } }]
+    put:
+      tags: [Configuración]
+      operationId: saveEnrollment
+      summary: Montos y meses de la matrícula de un ciclo lectivo
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Enrollment" } } } }
+      responses:
+        "204": { description: Guardado }
+        "400": { $ref: "#/components/responses/Problem" }
+  /api/families:
+    get:
+      tags: [Familias]
+      operationId: listFamilies
+      summary: Familias del jardín (una familia ve solo la suya)
+      responses:
+        "200": { description: Familias, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Family" } } } } }
+    post:
+      tags: [Familias]
+      operationId: createFamily
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyInput" } } } }
+      responses:
+        "201": { $ref: "#/components/responses/Created" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/families/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Familias]
+      operationId: getFamily
+      responses:
+        "200": { description: Familia, content: { application/json: { schema: { $ref: "#/components/schemas/Family" } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [Familias]
+      operationId: updateFamily
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyInput" } } } }
+      responses:
+        "204": { description: Guardada }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/families/{id}/contacts:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [Familias]
+      operationId: createContact
+      description: Hasta dos por familia. El correo es único en el jardín.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ContactInput" } } } }
+      responses:
+        "201": { $ref: "#/components/responses/Created" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/families/{id}/contacts/{contactId}:
+    parameters: [{ $ref: "#/components/parameters/Id" }, { name: contactId, in: path, required: true, schema: { type: string, format: uuid } }]
+    put:
+      tags: [Familias]
+      operationId: updateContact
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ContactInput" } } } }
+      responses:
+        "204": { description: Guardado }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [Familias]
+      operationId: deleteContact
+      description: La familia conserva al menos un contacto.
+      responses:
+        "204": { description: Eliminado }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/families/{id}/students:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [Familias]
+      operationId: createStudent
+      description: "La jornada tiene que ser del grupo de la sala. Los alumnos no se borran, se dan de baja con `withdrawnFrom`."
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/StudentInput" } } } }
+      responses:
+        "201": { $ref: "#/components/responses/Created" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/students/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      tags: [Familias]
+      operationId: updateStudent
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/StudentInput" } } } }
+      responses:
+        "204": { description: Guardado }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/students/{id}/enrollment-paid-in-full:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      tags: [Familias]
+      operationId: markEnrollmentPaidInFull
+      summary: Matrícula de un ciclo pagada en un solo pago
+      description: Las liquidaciones siguientes no generan cuotas de matrícula de ese ciclo. Las publicadas no cambian.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/EnrollmentPaidInFull" } } } }
+      responses:
+        "204": { description: Guardado }
+        "404": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [Familias]
+      operationId: unmarkEnrollmentPaidInFull
+      parameters: [{ name: schoolYear, in: query, required: true, schema: { type: integer } }]
+      responses:
+        "204": { description: Eliminado }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/families/{id}/billing-profiles:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [Familias]
+      operationId: createBillingProfile
+      description: Un CUIT con dígito verificador inválido se rechaza.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BillingProfileInput" } } } }
+      responses:
+        "201": { $ref: "#/components/responses/Created" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/families/{id}/billing-profiles/{profileId}:
+    parameters: [{ $ref: "#/components/parameters/Id" }, { name: profileId, in: path, required: true, schema: { type: string, format: uuid } }]
+    put:
+      tags: [Familias]
+      operationId: updateBillingProfile
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BillingProfileInput" } } } }
+      responses:
+        "204": { description: Guardado }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [Familias]
+      operationId: deleteBillingProfile
+      responses:
+        "204": { description: Eliminado }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/settlements:
+    get:
+      tags: [Liquidación]
+      operationId: listSettlements
+      summary: Los meses del año con su estado
+      parameters: [{ name: year, in: query, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Meses, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SettlementSummary" } } } } }
+  /api/settlements/{period}:
+    parameters: [{ $ref: "#/components/parameters/Period" }]
+    get:
+      tags: [Liquidación]
+      operationId: getSettlement
+      responses:
+        "200": { description: Liquidación del mes, content: { application/json: { schema: { $ref: "#/components/schemas/Settlement" } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [Liquidación]
+      operationId: generateSettlement
+      summary: Generar el borrador del mes
+      description: |
+        Crea las líneas de cada alumno activo: cuota, materiales, matrícula y adicionales a mes vencido.
+        Un alumno sin precio queda en `errors`. Si el mes ya existe responde 409.
+      responses:
+        "201": { description: Borrador generado, content: { application/json: { schema: { $ref: "#/components/schemas/Settlement" } } } }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/settlements/{period}/missing-students:
+    parameters: [{ $ref: "#/components/parameters/Period" }]
+    post:
+      tags: [Liquidación]
+      operationId: addMissingStudents
+      summary: Sumar al borrador los alumnos dados de alta después de generarlo
+      description: No revive líneas borradas ni toca las editadas.
+      responses:
+        "200": { description: Borrador actualizado, content: { application/json: { schema: { $ref: "#/components/schemas/Settlement" } } } }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/settlements/{period}/lines:
+    parameters: [{ $ref: "#/components/parameters/Period" }]
+    post:
+      tags: [Liquidación]
+      operationId: addDiscountLine
+      summary: Agregar una bonificación a un alumno
+      description: Provisoria, a confirmar con el cliente. Solo en borrador.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DiscountLineInput" } } } }
+      responses:
+        "200": { description: Borrador actualizado, content: { application/json: { schema: { $ref: "#/components/schemas/Settlement" } } } }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/settlements/{period}/lines/{lineId}:
+    parameters: [{ $ref: "#/components/parameters/Period" }, { name: lineId, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      tags: [Liquidación]
+      operationId: editLine
+      summary: Editar el monto de una línea
+      description: Solo en borrador. El motivo es obligatorio. Una línea editada no se ajusta por inflación.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LineEdit" } } } }
+      responses:
+        "200": { description: Borrador actualizado, content: { application/json: { schema: { $ref: "#/components/schemas/Settlement" } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/settlements/{period}/lines/{lineId}/delete:
+    parameters: [{ $ref: "#/components/parameters/Period" }, { name: lineId, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      tags: [Liquidación]
+      operationId: deleteLine
+      summary: Borrar una línea
+      description: Va como POST para poder llevar el motivo en el cuerpo. La línea queda en `deletedLines`.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Reason" } } } }
+      responses:
+        "200": { description: Borrador actualizado, content: { application/json: { schema: { $ref: "#/components/schemas/Settlement" } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/settlements/{period}/students/{studentId}/schedule-option:
+    parameters: [{ $ref: "#/components/parameters/Period" }, { name: studentId, in: path, required: true, schema: { type: string, format: uuid } }]
+    put:
+      tags: [Liquidación]
+      operationId: changeSchedule
+      summary: Cambiar la jornada de un alumno en el borrador
+      description: Solo dentro del grupo de su sala.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScheduleChange" } } } }
+      responses:
+        "200": { description: Borrador actualizado, content: { application/json: { schema: { $ref: "#/components/schemas/Settlement" } } } }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/settlements/{period}/students/{studentId}/addons/{addonId}:
+    parameters:
+      - $ref: "#/components/parameters/Period"
+      - { name: studentId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: addonId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [Liquidación]
+      operationId: setAddon
+      summary: Marcar o desmarcar un adicional consumido el mes anterior
+      description: Se cobra a mes vencido, así que en febrero no hay adicionales.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AddonMark" } } } }
+      responses:
+        "200": { description: Borrador actualizado, content: { application/json: { schema: { $ref: "#/components/schemas/Settlement" } } } }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/settlements/{period}/publish:
+    parameters: [{ $ref: "#/components/parameters/Period" }]
+    post:
+      tags: [Liquidación]
+      operationId: publishSettlement
+      summary: Publicar el mes
+      description: |
+        Desde acá las líneas no se modifican, ni siquiera desde la base. No se publica con alumnos sin precio:
+        responde 409 con `code` `students_without_price` y el detalle en `errors`.
+      responses:
+        "200": { description: Mes publicado, content: { application/json: { schema: { $ref: "#/components/schemas/Settlement" } } } }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/adjustments/preview:
+    post:
+      tags: [Ajuste]
+      operationId: previewAdjustment
+      summary: Vista previa del aumento por inflación
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AdjustmentRequest" } } } }
+      responses:
+        "200": { description: Precios antes y después, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/AdjustmentPreviewRow" } } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+  /api/adjustments:
+    post:
+      tags: [Ajuste]
+      operationId: applyAdjustment
+      summary: Aplicar el aumento por inflación
+      description: |
+        Actualiza los precios, las líneas de borrador sin editar y las cuotas de matrícula pendientes.
+        No toca meses publicados, líneas editadas, materiales, adicionales ni matrícula pagada en un solo pago.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AdjustmentRequest" } } } }
+      responses:
+        "204": { description: Aplicado }
+        "400": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT, description: Token de Supabase Auth }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Period: { name: period, in: path, required: true, schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: "2027-03" } }
+  responses:
+    Created:
+      description: Creado
+      content: { application/json: { schema: { $ref: "#/components/schemas/Created" } } }
+    Problem:
+      description: Error. Si el motivo es una regla de negocio, `code` lo identifica.
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+  schemas:
+    Created: { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+    Problem:
+      type: object
+      required: [status]
+      properties:
+        status: { type: integer }
+        title: { type: string }
+        detail: { type: string }
+        code: { type: string, example: students_without_price }
+        errors:
+          type: array
+          items: { $ref: "#/components/schemas/ProblemItem" }
+    ProblemItem:
+      type: object
+      required: [message]
+      properties:
+        studentId: { type: string, format: uuid }
+        familyId: { type: string, format: uuid }
+        field: { type: string }
+        message: { type: string }
+    Me:
+      type: object
+      required: [schoolId, role]
+      properties:
+        schoolId: { type: string, format: uuid }
+        role: { type: string, enum: [admin, familia] }
+        familyId: { type: string, format: uuid, nullable: true }
+    RoomGroup: { type: string, enum: [maternal, rooms_2_to_4] }
+    Shift: { type: string, enum: [morning, afternoon] }
+    Months:
+      type: object
+      required: [months]
+      properties:
+        months: { type: array, items: { type: string, format: date, description: Primer día del mes }, example: ["2027-03-01"] }
+    Settings:
+      type: object
+      required: [billing, rooms, scheduleOptions, addons, enrollments, materials, siblingDiscounts]
+      properties:
+        billing: { $ref: "#/components/schemas/BillingSettings" }
+        rooms: { type: array, items: { $ref: "#/components/schemas/Room" } }
+        scheduleOptions: { type: array, items: { $ref: "#/components/schemas/ScheduleOption" } }
+        addons: { type: array, items: { $ref: "#/components/schemas/Addon" } }
+        enrollments: { type: array, items: { $ref: "#/components/schemas/Enrollment" } }
+        materials:
+          type: array
+          items:
+            type: object
+            required: [scheduleOptionId, months]
+            properties:
+              scheduleOptionId: { type: string, format: uuid }
+              months: { type: array, items: { type: string, format: date } }
+        siblingDiscounts: { type: array, items: { $ref: "#/components/schemas/SiblingDiscount" } }
+    BillingSettings:
+      type: object
+      required: [dueDay, surchargePct, surchargeFixed, materialsAmount]
+      properties:
+        dueDay: { type: integer, minimum: 1, maximum: 31 }
+        surchargePct: { type: number, minimum: 0 }
+        surchargeFixed: { type: integer, format: int64, minimum: 0 }
+        materialsAmount: { type: integer, format: int64, minimum: 0 }
+    SiblingDiscount:
+      type: object
+      description: Forma provisoria hasta tener los valores del cliente.
+      required: [position, pct]
+      properties:
+        position: { type: integer, minimum: 2, description: "2 = segundo hermano, 3 = tercero..." }
+        pct: { type: number, exclusiveMinimum: true, minimum: 0, maximum: 100 }
+    RoomInput:
+      type: object
+      required: [name, roomGroup]
+      properties:
+        name: { type: string }
+        roomGroup: { $ref: "#/components/schemas/RoomGroup" }
+    Room:
+      allOf:
+        - { $ref: "#/components/schemas/RoomInput" }
+        - { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+    ScheduleOptionInput:
+      type: object
+      required: [roomGroup, name, hours, monthlyFee]
+      properties:
+        roomGroup: { $ref: "#/components/schemas/RoomGroup" }
+        name: { type: string }
+        hours: { type: string }
+        monthlyFee: { type: integer, format: int64, minimum: 0 }
+    ScheduleOption:
+      allOf:
+        - { $ref: "#/components/schemas/ScheduleOptionInput" }
+        - { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+    AddonInput:
+      type: object
+      required: [name, monthlyPrice, active]
+      properties:
+        name: { type: string }
+        monthlyPrice: { type: integer, format: int64, minimum: 0 }
+        active: { type: boolean }
+    Addon:
+      allOf:
+        - { $ref: "#/components/schemas/AddonInput" }
+        - { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+    Enrollment:
+      type: object
+      required: [schoolYear, fees, months]
+      properties:
+        schoolYear: { type: integer }
+        fees:
+          type: array
+          items:
+            type: object
+            required: [scheduleOptionId, amount]
+            properties:
+              scheduleOptionId: { type: string, format: uuid }
+              amount: { type: integer, format: int64, minimum: 0 }
+        months: { type: array, items: { type: string, format: date, description: Primer día del mes } }
+    FamilyInput:
+      type: object
+      required: [surname]
+      properties:
+        surname: { type: string }
+        familyNumber: { type: string, nullable: true }
+    ContactInput:
+      type: object
+      required: [firstName, lastName, email]
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string, nullable: true }
+    Contact:
+      allOf:
+        - { $ref: "#/components/schemas/ContactInput" }
+        - { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+    StudentInput:
+      type: object
+      required: [firstName, lastName, birthDate, roomId, scheduleOptionId, shift, enrolledFrom]
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        birthDate: { type: string, format: date }
+        roomId: { type: string, format: uuid }
+        scheduleOptionId: { type: string, format: uuid }
+        shift: { $ref: "#/components/schemas/Shift" }
+        enrolledFrom: { type: string, format: date }
+        withdrawnFrom: { type: string, format: date, nullable: true }
+    EnrollmentPaidInFull:
+      type: object
+      required: [schoolYear, paidOn, amount]
+      properties:
+        schoolYear: { type: integer }
+        paidOn: { type: string, format: date }
+        amount: { type: integer, format: int64, minimum: 0 }
+    Student:
+      allOf:
+        - { $ref: "#/components/schemas/StudentInput" }
+        - type: object
+          required: [id, enrollmentsPaidInFull]
+          properties:
+            id: { type: string, format: uuid }
+            enrollmentsPaidInFull: { type: array, items: { $ref: "#/components/schemas/EnrollmentPaidInFull" } }
+    BillingProfileInput:
+      type: object
+      required: [documentType, documentNumber, legalName, vatCondition]
+      properties:
+        documentType: { type: string, enum: [cuit, dni] }
+        documentNumber: { type: string }
+        legalName: { type: string }
+        vatCondition: { type: string }
+        isDefault: { type: boolean, default: false }
+    BillingProfile:
+      allOf:
+        - { $ref: "#/components/schemas/BillingProfileInput" }
+        - { type: object, required: [id, isDefault], properties: { id: { type: string, format: uuid }, isDefault: { type: boolean } } }
+    Family:
+      type: object
+      required: [id, surname, contacts, students, billingProfiles]
+      properties:
+        id: { type: string, format: uuid }
+        surname: { type: string }
+        familyNumber: { type: string, nullable: true }
+        contacts: { type: array, items: { $ref: "#/components/schemas/Contact" } }
+        students: { type: array, items: { $ref: "#/components/schemas/Student" } }
+        billingProfiles: { type: array, items: { $ref: "#/components/schemas/BillingProfile" } }
+    SettlementSummary:
+      type: object
+      required: [period, status, total]
+      properties:
+        period: { type: string, example: "2027-03" }
+        status: { type: string, enum: [not_generated, draft, published] }
+        total: { type: integer, format: int64 }
+    ChargeKind: { type: string, enum: [cuota, matricula, materiales, adicional, bonif] }
+    DiscountMode: { type: string, enum: [pct, fijo] }
+    DiscountBase: { type: string, enum: [cuota, total] }
+    SettlementLine:
+      type: object
+      required: [id, studentId, familyId, kind, label, amount, edited]
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        familyId: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ChargeKind" }
+        label: { type: string }
+        amount: { type: integer, format: int64, description: Negativo en las bonificaciones }
+        scheduleOptionId: { type: string, format: uuid, nullable: true }
+        addonId: { type: string, format: uuid, nullable: true }
+        consumptionMonth: { type: string, nullable: true, example: "2027-02", description: Mes de consumo de un adicional }
+        edited: { type: boolean }
+        editReason: { type: string, nullable: true }
+        discount:
+          type: object
+          nullable: true
+          description: Solo en las bonificaciones.
+          properties:
+            mode: { $ref: "#/components/schemas/DiscountMode" }
+            value: { type: number }
+            base: { $ref: "#/components/schemas/DiscountBase" }
+    Settlement:
+      type: object
+      required: [period, status, lines, errors, deletedLines, totals]
+      properties:
+        period: { type: string, example: "2027-03" }
+        status: { type: string, enum: [draft, published] }
+        publishedOn: { type: string, format: date, nullable: true }
+        lines: { type: array, items: { $ref: "#/components/schemas/SettlementLine" } }
+        errors:
+          type: array
+          description: Alumnos que no se pudieron liquidar, por ejemplo por falta de precio.
+          items: { $ref: "#/components/schemas/ProblemItem" }
+        deletedLines:
+          type: array
+          items:
+            type: object
+            required: [line, reason]
+            properties:
+              line: { $ref: "#/components/schemas/SettlementLine" }
+              reason: { type: string }
+        totals: { $ref: "#/components/schemas/SettlementTotals" }
+    SettlementTotals:
+      type: object
+      required: [total, byStudent, byFamily, editedStudentCount, missingStudentCount]
+      properties:
+        total: { type: integer, format: int64 }
+        byStudent:
+          type: array
+          items: { type: object, required: [studentId, total], properties: { studentId: { type: string, format: uuid }, total: { type: integer, format: int64 } } }
+        byFamily:
+          type: array
+          items: { type: object, required: [familyId, total], properties: { familyId: { type: string, format: uuid }, total: { type: integer, format: int64 } } }
+        editedStudentCount: { type: integer }
+        missingStudentCount: { type: integer, description: Alumnos activos sin líneas en el borrador }
+    Reason: { type: object, required: [reason], properties: { reason: { type: string, minLength: 1 } } }
+    LineEdit:
+      type: object
+      required: [amount, reason]
+      properties:
+        amount: { type: integer, format: int64, minimum: 0 }
+        reason: { type: string, minLength: 1 }
+    ScheduleChange:
+      type: object
+      required: [scheduleOptionId, reason]
+      properties:
+        scheduleOptionId: { type: string, format: uuid }
+        reason: { type: string, minLength: 1 }
+    AddonMark: { type: object, required: [enabled], properties: { enabled: { type: boolean } } }
+    DiscountLineInput:
+      type: object
+      required: [studentId, label, mode, value, base]
+      properties:
+        studentId: { type: string, format: uuid }
+        label: { type: string }
+        mode: { $ref: "#/components/schemas/DiscountMode" }
+        value: { type: number, minimum: 0, description: Porcentaje hasta 100 con 2 decimales, o pesos enteros }
+        base: { $ref: "#/components/schemas/DiscountBase" }
+    AdjustmentRequest:
+      type: object
+      required: [scheduleOptionIds, pct]
+      properties:
+        scheduleOptionIds: { type: array, minItems: 1, items: { type: string, format: uuid } }
+        pct: { type: number, exclusiveMinimum: true, minimum: 0, maximum: 100, description: Hasta 2 decimales }
+    AdjustmentPreviewRow:
+      type: object
+      required: [scheduleOptionId, roomGroup, name, monthlyFee, enrollmentFee]
+      properties:
+        scheduleOptionId: { type: string, format: uuid }
+        roomGroup: { $ref: "#/components/schemas/RoomGroup" }
+        name: { type: string }
+        monthlyFee: { $ref: "#/components/schemas/BeforeAfter" }
+        enrollmentFee: { $ref: "#/components/schemas/BeforeAfter" }
+    BeforeAfter:
+      type: object
+      required: [before, after]
+      properties:
+        before: { type: integer, format: int64 }
+        after: { type: integer, format: int64 }
