@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 0.4.0
+
+- Validación del token de Supabase y resolución del jardín y el rol.
+- Acceso a la base en transacciones con el rol y los claims del usuario.
+- `GET /api/me`.
+- Pruebas de aislamiento entre jardines sobre un Postgres embebido.
+
 ## 0.3.0
 
 - Reglas de la cuota portadas del front, con los mismos casos de prueba.

@@ -1,10 +1,9 @@
 package ar.com.rayitodesol.cobranzas;
 
+import ar.com.rayitodesol.cobranzas.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class CobranzasApplicationTests {
+class CobranzasApplicationTests extends IntegrationTest {
 
 	@Test
 	void contextLoads() {

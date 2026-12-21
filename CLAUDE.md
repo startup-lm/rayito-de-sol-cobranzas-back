@@ -28,7 +28,7 @@ API de cobranzas del Jardín Rayito de Sol (back). La consume el front `rayitos-
 
 ## Reglas de arquitectura
 - **Multi-tenant:** toda tabla de negocio lleva `jardin_id` y reglas de acceso por fila. Hoy hay un solo jardín. Las cuentas se vinculan en `membresias`, con rol `admin` (personal) o `familia`.
-- **Acceso a datos:** cada request corre en una transacción que fija el rol y los claims del JWT del usuario, para que las reglas de acceso por fila se apliquen de verdad. Esto se resuelve en un solo lugar del código y nunca en los controladores. Verificar el mecanismo exacto en el paso 4 contra la documentación de Supabase.
+- **Acceso a datos:** cada request corre en una transacción que fija el rol y los claims del JWT del usuario, para que las reglas de acceso por fila se apliquen de verdad. Esto se resuelve en un solo lugar del código y nunca en los controladores. El lugar es `persistence/UserTransaction`.
 - **`service_role`:** solo en procesos del sistema, siempre filtrando por `jardin_id` de forma explícita.
 - **Montos:** nunca `double` ni `float`. Se usa `long` en pesos o `BigDecimal`. El redondeo debe dar los mismos resultados que los casos de prueba de las reglas de la cuota.
 - **Integridad:** una liquidación publicada, un pago o una factura no se borran ni se modifican; las correcciones son movimientos nuevos. Toda acción de la administración queda en `registro_auditoria`, que solo admite altas.
@@ -43,7 +43,7 @@ API de cobranzas del Jardín Rayito de Sol (back). La consume el front `rayitos-
 - Todo cambio lleva tests; los de `domain/` son unitarios y no tocan la base.
 - Las reglas de la cuota se portan desde el front (`lib/domain/fee.ts` y `fee-rows.ts`). Sus casos de `fee.test.ts` son la especificación: mismos valores de entrada y de salida.
 - Tiene que haber una prueba automática de aislamiento: un usuario de un jardín no lee ni escribe datos de otro.
-- Para pruebas de integración contra una base, decidir en el paso 4 el enfoque. Testcontainers requiere Docker, que el equipo evitó en el front, y el proyecto de testing es compartido.
+- Las pruebas de integración heredan de `IntegrationTest`: Postgres embebido (sin Docker), con el esquema `auth` simulado y las migraciones reales.
 
 ## Git
 - `main` es el entorno de testing. Se trabaja en `feature/<nombre-en-español>` y se mergea a `main` por pull request. El nombre va en minúsculas, con guiones, sin tildes ni eñes (por ejemplo, `feature/esqueleto-del-repo`).
