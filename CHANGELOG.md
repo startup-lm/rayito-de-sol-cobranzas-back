@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.7.0
+
+- Registro de auditoría automático de las acciones de la administración.
+
 ## 0.6.0
 
 - Contrato OpenAPI en `docs/openapi.json`.
