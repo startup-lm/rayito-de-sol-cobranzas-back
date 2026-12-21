@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.9.0
+
+- Usuario `cobranzas_api` con permisos mínimos para la conexión de la API.
+
 ## 0.8.0
 
 - ARCA homologación: autenticación con firma CMS, token guardado y reutilizado, y factura C de prueba.

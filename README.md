@@ -25,3 +25,10 @@ set -a; source .env; set +a
 ```
 
 El certificado y la clave no se copian al repo.
+
+## Usuario de la base
+La API se conecta como `cobranzas_api`, que no tiene acceso a los datos sin cambiar de rol. La migración lo crea sin acceso; en cada proyecto se le asigna una contraseña desde el SQL Editor y no se versiona:
+
+```sql
+alter role cobranzas_api with login password '<contraseña generada>';
+```
