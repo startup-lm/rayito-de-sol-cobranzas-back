@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.5.0
+
+- Endpoints de configuración (salas, jornadas, adicionales, parámetros, matrícula y materiales).
+- Endpoints de familias, perfiles de facturación y alumnos.
+- Validación del dígito verificador del CUIT.
+
 ## 0.4.0
 
 - Validación del token de Supabase y resolución del jardín y el rol.
