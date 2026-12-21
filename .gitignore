@@ -19,3 +19,7 @@ target/
 .vscode/
 .DS_Store
 .claude/settings.local.json
+
+# Supabase (estado local del CLI)
+supabase/.temp/
+supabase/.branches/
