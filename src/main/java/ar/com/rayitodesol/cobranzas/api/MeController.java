@@ -10,7 +10,7 @@ import java.util.UUID;
 @RestController
 public class MeController {
 
-	public record MeResponse(UUID jardinId, Member.Role role, UUID familiaId) {
+	public record MeResponse(UUID schoolId, Member.Role role, UUID familyId) {
 	}
 
 	private final UserTransaction transaction;
@@ -22,6 +22,6 @@ public class MeController {
 	@GetMapping("/api/me")
 	public MeResponse me() {
 		return transaction.execute((member, jdbc) ->
-				new MeResponse(member.jardinId(), member.role(), member.familiaId()));
+				new MeResponse(member.schoolId(), member.role(), member.familyId()));
 	}
 }

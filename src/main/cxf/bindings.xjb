@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Los montos de ARCA son xs:double: se generan como BigDecimal para no usar punto flotante. -->
+<jaxb:bindings xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="3.0">
+	<jaxb:globalBindings>
+		<jaxb:javaType name="java.math.BigDecimal" xmlType="xs:double"
+			parseMethod="jakarta.xml.bind.DatatypeConverter.parseDecimal"
+			printMethod="jakarta.xml.bind.DatatypeConverter.printDecimal"/>
+	</jaxb:globalBindings>
+</jaxb:bindings>

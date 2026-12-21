@@ -80,7 +80,7 @@ class SchoolIsolationTest extends IntegrationTest {
 	void resolvesSchoolAndRole() throws Exception {
 		mvc.perform(get("/api/me").header("Authorization", "Bearer " + token(a.admin())))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.jardinId").value(a.id().toString()))
+				.andExpect(jsonPath("$.schoolId").value(a.id().toString()))
 				.andExpect(jsonPath("$.role").value("ADMIN"));
 	}
 

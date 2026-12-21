@@ -47,6 +47,16 @@ public class UserTransaction {
 		});
 	}
 
+	/** Igual que {@link #execute}, pero solo para la administración. */
+	public <T> T executeAsAdmin(BiFunction<Member, JdbcClient, T> work) {
+		return execute((member, client) -> {
+			if (member.role() != Member.Role.ADMIN) {
+				throw new AccessDeniedException("Solo la administración puede hacer esta operación");
+			}
+			return work.apply(member, client);
+		});
+	}
+
 	private Member member(UUID userId) {
 		List<Member> members = jdbc
 				.sql("select jardin_id, rol, familia_id from public.membresias where usuario_id = ? limit 2")

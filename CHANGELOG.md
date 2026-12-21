@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 0.9.0
+
+- Usuario `cobranzas_api` con permisos mínimos para la conexión de la API.
+
+## 0.8.0
+
+- ARCA homologación: autenticación con firma CMS, token guardado y reutilizado, y factura C de prueba.
+
+## 0.7.0
+
+- Registro de auditoría automático de las acciones de la administración.
+
+## 0.6.0
+
+- Contrato OpenAPI en `docs/openapi.json`.
+- Datos inventados de prueba en `supabase/seed.sql`.
+
+## 0.5.0
+
+- Endpoints de configuración (salas, jornadas, adicionales, parámetros, matrícula y materiales).
+- Endpoints de familias, perfiles de facturación y alumnos.
+- Validación del dígito verificador del CUIT.
+
 ## 0.4.0
 
 - Validación del token de Supabase y resolución del jardín y el rol.
