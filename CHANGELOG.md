@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.2.0
+
+- Esquema inicial de la base (etapa 1) con acceso por fila, aplicado en el proyecto de testing.
+- Configuración de Supabase copiada del front.
+- Nombres de tablas y columnas en español.
+
 ## 0.1.0
 
 - Esqueleto del repo: Spring Boot 4.1.3, Java 25, wrapper de Maven, Dockerfile, integración continua y test de arranque.

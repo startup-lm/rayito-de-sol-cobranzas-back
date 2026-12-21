@@ -18,7 +18,7 @@ API de cobranzas del Jardín Rayito de Sol (back). La consume el front `rayitos-
 | `./mvnw spring-boot:run` | Levanta el servicio contra el proyecto de testing |
 | `supabase db push` | Aplica migraciones; solo contra testing |
 
-## Estructura (el paquete base se define en el paso 1 y se anota acá)
+## Estructura (paquete base: `ar.com.rayitodesol.cobranzas`)
 - `domain/`: reglas de negocio puras. Sin Spring, sin I/O, sin acceso a la base. Todo cambio lleva tests.
 - `api/`: controladores y DTOs.
 - `persistence/`: acceso a datos.
@@ -27,16 +27,17 @@ API de cobranzas del Jardín Rayito de Sol (back). La consume el front `rayitos-
 - `supabase/migrations/`: SQL versionado. Una migración ya mergeada no se edita; se corrige con otra.
 
 ## Reglas de arquitectura
-- **Multi-tenant:** toda tabla de negocio lleva `school_id` y reglas de acceso por fila.
+- **Multi-tenant:** toda tabla de negocio lleva `jardin_id` y reglas de acceso por fila. Hoy hay un solo jardín. Las cuentas se vinculan en `membresias`, con rol `admin` (personal) o `familia`.
 - **Acceso a datos:** cada request corre en una transacción que fija el rol y los claims del JWT del usuario, para que las reglas de acceso por fila se apliquen de verdad. Esto se resuelve en un solo lugar del código y nunca en los controladores. Verificar el mecanismo exacto en el paso 4 contra la documentación de Supabase.
-- **`service_role`:** solo en procesos del sistema, siempre filtrando por `school_id` de forma explícita.
+- **`service_role`:** solo en procesos del sistema, siempre filtrando por `jardin_id` de forma explícita.
 - **Montos:** nunca `double` ni `float`. Se usa `long` en pesos o `BigDecimal`. El redondeo debe dar los mismos resultados que los casos de prueba de las reglas de la cuota.
-- **Integridad:** una liquidación publicada, un pago o una factura no se borran ni se modifican; las correcciones son movimientos nuevos. Toda acción de la administración queda en `audit_log`, que solo admite altas.
-- **Datos personales:** del menor solo se guardan nombre y sala.
+- **Integridad:** una liquidación publicada, un pago o una factura no se borran ni se modifican; las correcciones son movimientos nuevos. Toda acción de la administración queda en `registro_auditoria`, que solo admite altas.
+- **Datos personales:** del menor solo se guardan nombre y sala, más lo que define su cuota: jornada, turno, adicionales y fechas de alta y baja.
 
 ## Idioma
-- Código, nombres de tablas y columnas, y commits en inglés.
-- Documentación en español.
+- Código en inglés.
+- Nombres de tablas y columnas en español, sin tildes ni eñes (`id` se mantiene).
+- Commits, nombres de branches y documentación en español.
 
 ## Tests
 - Todo cambio lleva tests; los de `domain/` son unitarios y no tocan la base.
@@ -45,8 +46,8 @@ API de cobranzas del Jardín Rayito de Sol (back). La consume el front `rayitos-
 - Para pruebas de integración contra una base, decidir en el paso 4 el enfoque. Testcontainers requiere Docker, que el equipo evitó en el front, y el proyecto de testing es compartido.
 
 ## Git
-- `main` es el entorno de testing. Se trabaja en `task/<slug>` y se mergea a `main` por pull request.
-- Commits en inglés con Conventional Commits.
+- `main` es el entorno de testing. Se trabaja en `feature/<nombre-en-español>` y se mergea a `main` por pull request. El nombre va en minúsculas, con guiones, sin tildes ni eñes (por ejemplo, `feature/esqueleto-del-repo`).
+- Commits en español con Conventional Commits: el tipo se mantiene en inglés (`feat`, `fix`, `docs`, `test`, `chore`) y la descripción va en español (por ejemplo, `feat: agrega el cálculo de recargo por mora`).
 - Cada PR sube la versión del `pom.xml` (mientras sea 0.x, `feat` sube el minor y `fix` el patch) y agrega una entrada en `CHANGELOG.md`.
 - Al mergear, se crea el tag `vX.Y.Z` sobre el merge commit.
 
@@ -58,10 +59,10 @@ API de cobranzas del Jardín Rayito de Sol (back). La consume el front `rayitos-
 
 ## Plan de la etapa 1
 1. Esqueleto del repo: `pom.xml`, wrapper de Maven, `Dockerfile`, `.gitignore` que excluya `.env*`, certificados y claves, `.env.example` sin valores, este archivo y la integración continua. Terminado cuando un PR vacío pasa en verde.
-2. Traer las migraciones: copiar `supabase/migrations/` y `config.toml` del front sin cambiar nombres ni fechas y enlazar el proyecto de testing, que se crea nuevo porque todavía no existe. Las migraciones nunca se aplicaron en ningún lado, así que pueden tener errores. Terminado cuando `supabase db push --dry-run` muestra todas las migraciones por aplicar y `supabase db push` las aplica sin errores en la base vacía.
+2. Esquema inicial de la base. El front no tiene ninguna migración (su `supabase/migrations/` solo contiene un `.gitkeep`), así que no hay nada que copiar: el esquema se escribe acá, en `supabase/migrations/`. Copiar solo `config.toml` del front y enlazar el proyecto de testing, que es nuevo y está vacío. Primero proponer el modelo de datos (tablas, columnas, relaciones y reglas de acceso por fila) para que lo confirme Manu; no escribir migraciones antes de esa confirmación. Terminado cuando `supabase db push --dry-run` muestra todas las migraciones por aplicar y `supabase db push` las aplica sin errores en la base vacía.
 3. Portar las reglas de la cuota a Java con sus tests en JUnit. Terminado cuando todos los casos de `fee.test.ts` pasan.
-4. Autenticación y jardín: validar el token de Supabase con Spring Security, resolver `school_id` y rol, y fijarlos en cada transacción. Terminado cuando una petición sin token recibe 401 y la prueba de aislamiento entre jardines pasa.
+4. Autenticación y jardín: validar el token de Supabase con Spring Security, resolver `jardin_id` y rol, y fijarlos en cada transacción. Terminado cuando una petición sin token recibe 401 y la prueba de aislamiento entre jardines pasa.
 5. Datos y endpoints de configuración (precios y parámetros) y de familias con alumnos, con tests. La base rechaza una jornada que el grupo de sala no ofrece.
 6. Contrato OpenAPI con springdoc y un seed con datos inventados.
-7. Registro de cambios en `audit_log`.
+7. Registro de cambios en `registro_auditoria`.
 8. ARCA de prueba, en paralelo: firma CMS con BouncyCastle, token guardado en Postgres y reutilizado durante 12 horas bajo lock, y cliente SOAP generado desde el WSDL. Terminado cuando una factura de prueba vuelve con CAE.
