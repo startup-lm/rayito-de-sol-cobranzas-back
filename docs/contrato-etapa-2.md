@@ -1,6 +1,6 @@
 # Contrato de la etapa 2
 
-La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de TypeScript se pueden generar desde ese archivo. El back lo implementa en los pasos 2 a 10 de la etapa 2; hasta entonces `docs/openapi.json` sigue describiendo lo que hoy existe.
+La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de TypeScript se pueden generar desde ese archivo. El back lo implementa en los pasos 2 a 10 de la etapa 2 (ver `docs/plan-etapa-2.md`, que manda ante cualquier diferencia); hasta entonces `docs/openapi.json` sigue describiendo lo que hoy existe.
 
 ## Convenciones
 - JSON en inglés y camelCase. Enums en minúscula (`maternal`, `rooms_2_to_4`, `morning`, `cuota`, `draft`).
@@ -17,13 +17,14 @@ La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de
 | Alumno con `name` | `firstName`, `lastName` y `birthDate` |
 | Adicionales por alumno (`addonIds`) | Se eliminan: son líneas de la liquidación, con `consumptionMonth` |
 | Adicional sin estado | Gana `active`; uno con líneas no se borra |
-| Matrícula pagada: no existía | `PUT/DELETE /students/{id}/enrollment-paid-in-full` |
-| Borrar con `DELETE` | Borrar una línea es `POST .../lines/{lineId}/delete`, para llevar el motivo |
+| Matrícula pagada: no existía | `GET /students/{id}/pending-enrollment` y `POST /students/{id}/enrollment-paid` (con `schoolYear` y `paidOn`, sin monto) |
+| Contactos y correos: máximo 2 | Contactos de 1 a n por familia, con al menos uno |
 
 ## Nuevo
 - Liquidación: generar el mes, ver, editar o borrar líneas con motivo, cambiar la jornada, marcar adicionales, agregar bonificaciones, sumar altas y publicar.
 - Ajuste por inflación con vista previa.
-- Descuento por hermanos escalonado en la configuración. Su forma es provisoria hasta tener los valores del cliente.
+- Descuento por hermanos escalonado: `PUT /settings/siblings-discount`, con `fromChild`, `mode`, `value` y `base`. Su forma es provisoria hasta tener los valores del cliente.
+- Borrar una línea es `DELETE` con el motivo en el cuerpo, como indica el plan.
 
 ## Fuera de la etapa 2
 La cobranza (filas por familia con pagos y estados), la deuda arrastrada y las correcciones después de publicar son de la etapa 3. Esa pantalla del front sigue con datos de demostración.
