@@ -10,11 +10,13 @@
 	</parent>
 	<groupId>ar.com.rayitodesol</groupId>
 	<artifactId>cobranzas</artifactId>
-	<version>0.7.0</version>
+	<version>0.8.0</version>
 	<name>cobranzas</name>
 	<description>API de cobranzas del Jardín Rayito de Sol</description>
 	<properties>
 		<java.version>25</java.version>
+		<cxf.version>4.2.5</cxf.version>
+		<bouncycastle.version>1.87</bouncycastle.version>
 		<embedded-postgres.version>2.2.3</embedded-postgres.version>
 		<postgres-binaries.version>17.12.0</postgres-binaries.version>
 	</properties>
@@ -86,9 +88,62 @@
 			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
 			<version>3.3.0</version>
 		</dependency>
+		<dependency>
+			<groupId>org.apache.cxf</groupId>
+			<artifactId>cxf-rt-frontend-jaxws</artifactId>
+			<version>${cxf.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.cxf</groupId>
+			<artifactId>cxf-rt-transports-http</artifactId>
+			<version>${cxf.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcpkix-jdk18on</artifactId>
+			<version>${bouncycastle.version}</version>
+		</dependency>
 	</dependencies>
 	<build>
 		<plugins>
+			<plugin>
+				<groupId>org.apache.cxf</groupId>
+				<artifactId>cxf-codegen-plugin</artifactId>
+				<version>${cxf.version}</version>
+				<executions>
+					<execution>
+						<phase>generate-sources</phase>
+						<goals>
+							<goal>wsdl2java</goal>
+						</goals>
+						<configuration>
+							<sourceRoot>${project.build.directory}/generated-sources/cxf</sourceRoot>
+							<wsdlOptions>
+							<wsdlOption>
+								<wsdl>${project.basedir}/src/main/resources/wsdl/wsaa.wsdl</wsdl>
+								<bindingFiles>
+									<bindingFile>${project.basedir}/src/main/cxf/bindings.xjb</bindingFile>
+								</bindingFiles>
+								<extraargs>
+									<extraarg>-p</extraarg>
+									<extraarg>ar.com.rayitodesol.cobranzas.arca.wsaa</extraarg>
+								</extraargs>
+							</wsdlOption>
+							<wsdlOption>
+								<wsdl>${project.basedir}/src/main/resources/wsdl/wsfev1.wsdl</wsdl>
+								<bindingFiles>
+									<bindingFile>${project.basedir}/src/main/cxf/bindings.xjb</bindingFile>
+								</bindingFiles>
+								<extraargs>
+									<extraarg>-p</extraarg>
+									<extraarg>ar.com.rayitodesol.cobranzas.arca.wsfe</extraarg>
+								</extraargs>
+							</wsdlOption>
+							</wsdlOptions>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>

@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.8.0
+
+- ARCA homologación: autenticación con firma CMS, token guardado y reutilizado, y factura C de prueba.
+
 ## 0.7.0
 
 - Registro de auditoría automático de las acciones de la administración.

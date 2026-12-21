@@ -15,3 +15,13 @@ Está en [docs/openapi.json](docs/openapi.json). Después de cambiar un endpoint
 insert into public.membresias (jardin_id, usuario_id, rol)
 values ('00000000-0000-0000-0000-000000000001', '<id del usuario>', 'admin');
 ```
+
+## Factura de prueba en ARCA (homologación)
+Con `.env` completo:
+
+```sh
+set -a; source .env; set +a
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--arca.test-invoice=true --server.port=0"
+```
+
+El certificado y la clave no se copian al repo.
