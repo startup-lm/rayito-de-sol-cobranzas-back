@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.3.0
+
+- Reglas de la cuota portadas del front, con los mismos casos de prueba.
+
 ## 0.2.0
 
 - Esquema inicial de la base (etapa 1) con acceso por fila, aplicado en el proyecto de testing.
