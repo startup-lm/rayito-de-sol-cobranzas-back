@@ -1,0 +1,1050 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Cobranzas Rayito de Sol",
+    "version" : "1"
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "security" : [ {
+    "supabase" : [ ]
+  } ],
+  "paths" : {
+    "/api/addons" : {
+      "post" : {
+        "operationId" : "createAddon",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Addon"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/addons/{id}" : {
+      "delete" : {
+        "operationId" : "deleteAddon",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateAddon",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Addon"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/enrollments/{schoolYear}" : {
+      "put" : {
+        "operationId" : "saveEnrollment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "schoolYear",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Enrollment"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/families" : {
+      "get" : {
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Family"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FamilyData"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      }
+    },
+    "/api/families/{familyId}/billing-profiles" : {
+      "post" : {
+        "operationId" : "createProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BillingProfileData"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      }
+    },
+    "/api/families/{familyId}/billing-profiles/{id}" : {
+      "delete" : {
+        "operationId" : "deleteProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BillingProfileData"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      }
+    },
+    "/api/families/{familyId}/students" : {
+      "post" : {
+        "operationId" : "createStudent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StudentData"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      }
+    },
+    "/api/families/{id}" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Family"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FamilyData"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      }
+    },
+    "/api/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/rooms" : {
+      "post" : {
+        "operationId" : "createRoom",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Room"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/rooms/{id}" : {
+      "delete" : {
+        "operationId" : "deleteRoom",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateRoom",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Room"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/schedule-options" : {
+      "post" : {
+        "operationId" : "createScheduleOption",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScheduleOption"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/schedule-options/{id}" : {
+      "delete" : {
+        "operationId" : "deleteScheduleOption",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateScheduleOption",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScheduleOption"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/schedule-options/{id}/materials-months" : {
+      "put" : {
+        "operationId" : "saveMaterialsMonths",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Months"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/settings" : {
+      "get" : {
+        "operationId" : "get_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Settings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/settings/billing" : {
+      "put" : {
+        "operationId" : "saveBilling",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Billing"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/api/students/{id}" : {
+      "put" : {
+        "operationId" : "updateStudent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StudentData"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "Addon" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "monthlyPrice" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "monthlyPrice", "name" ]
+      },
+      "Billing" : {
+        "type" : "object",
+        "properties" : {
+          "dueDay" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 31,
+            "minimum" : 1
+          },
+          "materialsAmount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "surchargeFixed" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "surchargePct" : {
+            "type" : "number",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "dueDay", "materialsAmount", "surchargeFixed", "surchargePct" ]
+      },
+      "BillingProfile" : {
+        "type" : "object",
+        "properties" : {
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "documentType" : {
+            "type" : "string",
+            "enum" : [ "CUIT", "DNI" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "legalName" : {
+            "type" : "string"
+          },
+          "vatCondition" : {
+            "type" : "string"
+          }
+        }
+      },
+      "BillingProfileData" : {
+        "type" : "object",
+        "properties" : {
+          "documentNumber" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "documentType" : {
+            "type" : "string",
+            "enum" : [ "CUIT", "DNI" ]
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "legalName" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "vatCondition" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "documentNumber", "documentType", "legalName", "vatCondition" ]
+      },
+      "Created" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "Enrollment" : {
+        "type" : "object",
+        "properties" : {
+          "fees" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EnrollmentFee"
+            }
+          },
+          "months" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date"
+            }
+          },
+          "schoolYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "fees", "months" ]
+      },
+      "EnrollmentFee" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "scheduleOptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "amount", "scheduleOptionId" ]
+      },
+      "Family" : {
+        "type" : "object",
+        "properties" : {
+          "billingProfiles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BillingProfile"
+            }
+          },
+          "emails" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "familyNumber" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "students" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Student"
+            }
+          }
+        }
+      },
+      "FamilyData" : {
+        "type" : "object",
+        "properties" : {
+          "emails" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "email",
+              "minLength" : 1
+            },
+            "maxItems" : 2,
+            "minItems" : 0
+          },
+          "familyNumber" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "emails", "name" ]
+      },
+      "MaterialsMonths" : {
+        "type" : "object",
+        "properties" : {
+          "months" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date"
+            }
+          },
+          "scheduleOptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "MeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "familyId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "FAMILIA" ]
+          },
+          "schoolId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "Months" : {
+        "type" : "object",
+        "properties" : {
+          "months" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date"
+            }
+          }
+        },
+        "required" : [ "months" ]
+      },
+      "Room" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "roomGroup" : {
+            "type" : "string",
+            "enum" : [ "MATERNAL", "ROOMS_2_TO_4" ]
+          }
+        },
+        "required" : [ "name", "roomGroup" ]
+      },
+      "ScheduleOption" : {
+        "type" : "object",
+        "properties" : {
+          "hours" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "monthlyFee" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "roomGroup" : {
+            "type" : "string",
+            "enum" : [ "MATERNAL", "ROOMS_2_TO_4" ]
+          }
+        },
+        "required" : [ "hours", "monthlyFee", "name", "roomGroup" ]
+      },
+      "Settings" : {
+        "type" : "object",
+        "properties" : {
+          "addons" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Addon"
+            }
+          },
+          "billing" : {
+            "$ref" : "#/components/schemas/Billing"
+          },
+          "enrollments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Enrollment"
+            }
+          },
+          "materials" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MaterialsMonths"
+            }
+          },
+          "rooms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Room"
+            }
+          },
+          "scheduleOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ScheduleOption"
+            }
+          }
+        }
+      },
+      "Student" : {
+        "type" : "object",
+        "properties" : {
+          "addonIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "enrolledFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "scheduleOptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "shift" : {
+            "type" : "string",
+            "enum" : [ "MORNING", "AFTERNOON" ]
+          },
+          "withdrawnFrom" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "StudentData" : {
+        "type" : "object",
+        "properties" : {
+          "addonIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "enrolledFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "name" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "scheduleOptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "shift" : {
+            "type" : "string",
+            "enum" : [ "MORNING", "AFTERNOON" ]
+          },
+          "withdrawnFrom" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "addonIds", "enrolledFrom", "name", "roomId", "scheduleOptionId", "shift" ]
+      }
+    },
+    "securitySchemes" : {
+      "supabase" : {
+        "bearerFormat" : "JWT",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  }
+}

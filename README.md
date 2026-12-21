@@ -4,3 +4,14 @@ API de cobranzas. La consume el front `rayitos-del-sol`.
 
 Requiere Java 25. Comandos: `./mvnw verify` (compila y corre los tests) y `./mvnw spring-boot:run`.
 Las reglas del proyecto están en [CLAUDE.md](CLAUDE.md).
+
+## Contrato de la API
+Está en [docs/openapi.json](docs/openapi.json). Después de cambiar un endpoint se regenera con `./mvnw test -Dopenapi.write=true`.
+
+## Datos de prueba
+[supabase/seed.sql](supabase/seed.sql) carga un jardín inventado (`supabase db push --remote --include-seed`). No crea cuentas: después de dar de alta un usuario en Supabase Auth, se lo vincula como administración:
+
+```sql
+insert into public.membresias (jardin_id, usuario_id, rol)
+values ('00000000-0000-0000-0000-000000000001', '<id del usuario>', 'admin');
+```

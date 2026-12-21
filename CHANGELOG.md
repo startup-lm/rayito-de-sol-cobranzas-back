@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.6.0
+
+- Contrato OpenAPI en `docs/openapi.json`.
+- Datos inventados de prueba en `supabase/seed.sql`.
+
 ## 0.5.0
 
 - Endpoints de configuración (salas, jornadas, adicionales, parámetros, matrícula y materiales).
