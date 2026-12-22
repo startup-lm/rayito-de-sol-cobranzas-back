@@ -51,7 +51,7 @@ class SchoolIsolationTest extends IntegrationTest {
 		School s = new School(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
 		jdbc.sql("insert into public.jardines (id, nombre) values (?, 'prueba')").param(s.id()).update();
 		jdbc.sql("insert into auth.users (id) values (?)").param(s.admin()).update();
-		jdbc.sql("insert into public.familias (id, jardin_id, nombre) values (?, ?, 'familia')")
+		jdbc.sql("insert into public.familias (id, jardin_id, apellido) values (?, ?, 'familia')")
 				.params(s.family(), s.id()).update();
 		jdbc.sql("insert into public.membresias (jardin_id, usuario_id, rol) values (?, ?, 'admin')")
 				.params(s.id(), s.admin()).update();
@@ -81,7 +81,7 @@ class SchoolIsolationTest extends IntegrationTest {
 		mvc.perform(get("/api/me").header("Authorization", "Bearer " + token(a.admin())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.schoolId").value(a.id().toString()))
-				.andExpect(jsonPath("$.role").value("ADMIN"));
+				.andExpect(jsonPath("$.role").value("admin"));
 	}
 
 	@Test
@@ -99,11 +99,11 @@ class SchoolIsolationTest extends IntegrationTest {
 		assertEquals(List.of(a.family()), visible);
 
 		int updated = transaction.execute((member, db) ->
-				db.sql("update public.familias set nombre = 'x' where id = ?").param(b.family()).update());
+				db.sql("update public.familias set apellido = 'x' where id = ?").param(b.family()).update());
 		assertEquals(0, updated);
 
 		assertThrows(org.springframework.dao.DataAccessException.class, () -> transaction.execute((member, db) ->
-				db.sql("insert into public.familias (jardin_id, nombre) values (?, 'x')").param(b.id()).update()));
+				db.sql("insert into public.familias (jardin_id, apellido) values (?, 'x')").param(b.id()).update()));
 	}
 
 	@Test

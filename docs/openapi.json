@@ -265,6 +265,107 @@
         "tags" : [ "family-controller" ]
       }
     },
+    "/api/families/{familyId}/contacts" : {
+      "post" : {
+        "operationId" : "createContact",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContactData"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      }
+    },
+    "/api/families/{familyId}/contacts/{id}" : {
+      "delete" : {
+        "operationId" : "deleteContact",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateContact",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "familyId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContactData"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "family-controller" ]
+      }
+    },
     "/api/families/{familyId}/students" : {
       "post" : {
         "operationId" : "createStudent",
@@ -682,7 +783,7 @@
           },
           "documentType" : {
             "type" : "string",
-            "enum" : [ "CUIT", "DNI" ]
+            "enum" : [ "cuit", "dni" ]
           },
           "id" : {
             "type" : "string",
@@ -708,7 +809,7 @@
           },
           "documentType" : {
             "type" : "string",
-            "enum" : [ "CUIT", "DNI" ]
+            "enum" : [ "cuit", "dni" ]
           },
           "isDefault" : {
             "type" : "boolean"
@@ -723,6 +824,49 @@
           }
         },
         "required" : [ "documentNumber", "documentType", "legalName", "vatCondition" ]
+      },
+      "Contact" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ContactData" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "minLength" : 1
+          },
+          "firstName" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "lastName" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "firstName", "lastName" ]
       },
       "Created" : {
         "type" : "object",
@@ -780,10 +924,10 @@
               "$ref" : "#/components/schemas/BillingProfile"
             }
           },
-          "emails" : {
+          "contacts" : {
             "type" : "array",
             "items" : {
-              "type" : "string"
+              "$ref" : "#/components/schemas/Contact"
             }
           },
           "familyNumber" : {
@@ -793,45 +937,29 @@
             "type" : "string",
             "format" : "uuid"
           },
-          "name" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
-          },
           "students" : {
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/Student"
             }
+          },
+          "surname" : {
+            "type" : "string"
           }
         }
       },
       "FamilyData" : {
         "type" : "object",
         "properties" : {
-          "emails" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "format" : "email",
-              "minLength" : 1
-            },
-            "maxItems" : 2,
-            "minItems" : 0
-          },
           "familyNumber" : {
             "type" : "string"
           },
-          "name" : {
+          "surname" : {
             "type" : "string",
             "minLength" : 1
-          },
-          "phone" : {
-            "type" : "string"
           }
         },
-        "required" : [ "emails", "name" ]
+        "required" : [ "surname" ]
       },
       "MaterialsMonths" : {
         "type" : "object",
@@ -858,7 +986,7 @@
           },
           "role" : {
             "type" : "string",
-            "enum" : [ "ADMIN", "FAMILIA" ]
+            "enum" : [ "admin", "familia" ]
           },
           "schoolId" : {
             "type" : "string",
@@ -892,7 +1020,7 @@
           },
           "roomGroup" : {
             "type" : "string",
-            "enum" : [ "MATERNAL", "ROOMS_2_TO_4" ]
+            "enum" : [ "maternal", "rooms_2_to_4" ]
           }
         },
         "required" : [ "name", "roomGroup" ]
@@ -919,7 +1047,7 @@
           },
           "roomGroup" : {
             "type" : "string",
-            "enum" : [ "MATERNAL", "ROOMS_2_TO_4" ]
+            "enum" : [ "maternal", "rooms_2_to_4" ]
           }
         },
         "required" : [ "hours", "monthlyFee", "name", "roomGroup" ]
@@ -965,22 +1093,26 @@
       "Student" : {
         "type" : "object",
         "properties" : {
-          "addonIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
           },
           "enrolledFrom" : {
             "type" : "string",
             "format" : "date"
           },
+          "enrollmentsPaid" : {
+            "type" : "array",
+            "items" : { }
+          },
+          "firstName" : {
+            "type" : "string"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
           },
-          "name" : {
+          "lastName" : {
             "type" : "string"
           },
           "roomId" : {
@@ -993,7 +1125,7 @@
           },
           "shift" : {
             "type" : "string",
-            "enum" : [ "MORNING", "AFTERNOON" ]
+            "enum" : [ "morning", "afternoon" ]
           },
           "withdrawnFrom" : {
             "type" : "string",
@@ -1004,18 +1136,19 @@
       "StudentData" : {
         "type" : "object",
         "properties" : {
-          "addonIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
           },
           "enrolledFrom" : {
             "type" : "string",
             "format" : "date"
           },
-          "name" : {
+          "firstName" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "lastName" : {
             "type" : "string",
             "minLength" : 1
           },
@@ -1029,14 +1162,14 @@
           },
           "shift" : {
             "type" : "string",
-            "enum" : [ "MORNING", "AFTERNOON" ]
+            "enum" : [ "morning", "afternoon" ]
           },
           "withdrawnFrom" : {
             "type" : "string",
             "format" : "date"
           }
         },
-        "required" : [ "addonIds", "enrolledFrom", "name", "roomId", "scheduleOptionId", "shift" ]
+        "required" : [ "birthDate", "enrolledFrom", "firstName", "lastName", "roomId", "scheduleOptionId", "shift" ]
       }
     },
     "securitySchemes" : {

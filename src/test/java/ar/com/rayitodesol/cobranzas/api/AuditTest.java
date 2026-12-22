@@ -38,13 +38,15 @@ class AuditTest extends ApiTest {
 	@Test
 	void doesNotCopyPersonalData() throws Exception {
 		UUID family = create("/api/families", """
-				{"name":"Familia Secreta","phone":"1100000000","emails":["secreto@example.com"]}""");
+				{"surname":"Apellido Secreto","familyNumber":"4455"}""");
+		create("/api/families/" + family + "/contacts", """
+				{"firstName":"Nombre Secreto","lastName":"Otro Secreto","email":"secreto@example.com","phone":"1100000000"}""");
 		create("/api/families/" + family + "/billing-profiles", """
-				{"documentType":"CUIT","documentNumber":"20000000001","legalName":"Razon Secreta","vatCondition":"X"}""");
+				{"documentType":"cuit","documentNumber":"20000000001","legalName":"Razon Secreta","vatCondition":"X"}""");
 
 		String data = jdbc.sql("select string_agg(datos::text, ' ') from public.registro_auditoria where jardin_id = ?")
 				.param(school).query(String.class).single();
-		for (String secret : List.of("Secret", "secreto@", "1100000000", "20000000001")) {
+		for (String secret : List.of("Secret", "secreto@", "1100000000", "20000000001", "4455")) {
 			assertFalse(data.contains(secret), secret);
 		}
 		assertEquals(3, entries().size());

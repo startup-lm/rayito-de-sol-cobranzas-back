@@ -1,5 +1,6 @@
 package ar.com.rayitodesol.cobranzas.persistence;
 
+import com.fasterxml.jackson.annotation.JsonValue;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -26,6 +27,11 @@ public class SettingsRepository {
 
 		RoomGroup(String column) {
 			this.column = column;
+		}
+
+		@JsonValue
+		public String json() {
+			return this == MATERNAL ? "maternal" : "rooms_2_to_4";
 		}
 
 		static RoomGroup of(String column) {

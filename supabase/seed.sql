@@ -23,21 +23,19 @@ insert into public.adicionales (id, jardin_id, nombre, precio_mensual)
 values ('00000000-0000-0000-0000-000000000031', '00000000-0000-0000-0000-000000000001', 'Comedor de prueba', 500)
 on conflict do nothing;
 
-insert into public.familias (id, jardin_id, nombre, numero_familia)
-values ('00000000-0000-0000-0000-000000000041', '00000000-0000-0000-0000-000000000001', 'Familia Inventada', '1')
+insert into public.familias (id, jardin_id, apellido, numero_familia)
+values ('00000000-0000-0000-0000-000000000041', '00000000-0000-0000-0000-000000000001', 'Inventada', '1')
 on conflict do nothing;
 
-insert into public.correos_familia (jardin_id, familia_id, correo)
-values ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000041', 'familia@example.com')
+insert into public.contactos_familia (jardin_id, familia_id, nombre, apellido, correo)
+values ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000041',
+  'Contacto', 'Inventado', 'familia@example.com')
 on conflict do nothing;
 
-insert into public.alumnos (id, jardin_id, familia_id, nombre, sala_id, grupo_sala, jornada_id, turno, fecha_alta)
+insert into public.alumnos (id, jardin_id, familia_id, nombre, apellido, fecha_nacimiento, sala_id, grupo_sala,
+  jornada_id, turno, fecha_alta)
 values ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000001',
-  '00000000-0000-0000-0000-000000000041', 'Alumno Inventado', '00000000-0000-0000-0000-000000000012',
-  'salas_2_a_4', '00000000-0000-0000-0000-000000000022', 'manana', '2027-02-01')
-on conflict do nothing;
-
-insert into public.alumnos_adicionales (jardin_id, alumno_id, adicional_id)
-values ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000051',
-  '00000000-0000-0000-0000-000000000031')
+  '00000000-0000-0000-0000-000000000041', 'Alumno', 'Inventado', '2024-05-10',
+  '00000000-0000-0000-0000-000000000012', 'salas_2_a_4', '00000000-0000-0000-0000-000000000022', 'manana',
+  '2027-02-01')
 on conflict do nothing;

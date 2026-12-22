@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>ar.com.rayitodesol</groupId>
 	<artifactId>cobranzas</artifactId>
-	<version>0.10.0</version>
+	<version>0.11.0</version>
 	<name>cobranzas</name>
 	<description>API de cobranzas del Jardín Rayito de Sol</description>
 	<properties>

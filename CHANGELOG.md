@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.11.0
+
+- Familias con apellido, contactos de 1 a n y alumnos con apellido y fecha de nacimiento (migración, endpoints, seed y tests).
+- ADR de la fecha de nacimiento y de que el back es dueño de la base.
+- Enums de la API en minúscula.
+
 ## 0.10.0
 
 - Contrato propuesto de la etapa 2 en `docs/openapi-etapa-2.yaml`, con un test que comprueba su estructura.
