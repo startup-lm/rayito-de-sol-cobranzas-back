@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.13.0
+
+- Dominio de la generación del mes (`domain/settlement`): cuota, materiales y cuotas de matrícula, con matrícula pagada en un solo pago, bajas y alumnos sin precio como error.
+- Cuota proporcional del alta a mitad de mes (provisoria, a confirmar con el cliente). Un alumno con alta posterior al mes no genera líneas (supuesto).
+- Tests portados de `settlement.test.ts` del front.
+
 ## 0.12.0
 
 - Esquema de la liquidación: `liquidaciones`, `lineas_liquidacion`, `matriculas_pagadas` y `descuentos_hermanos`, con reglas de acceso por fila (solo administración).
