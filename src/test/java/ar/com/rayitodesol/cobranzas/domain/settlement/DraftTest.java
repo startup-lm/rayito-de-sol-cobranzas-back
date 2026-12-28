@@ -175,6 +175,35 @@ class DraftTest {
 	}
 
 	@Test
+	void anAddonIsQuantityTimesPriceAndRemarkingItRecalculates() {
+		Draft april = draft(YearMonth.of(2027, 4), List.of(a));
+		Draft five = april.setAddon("a", "f1", DAILY_LUNCH, true, 5, this::nextId);
+		DraftLine line = find(five, "a", ChargeKind.ADICIONAL);
+		assertEquals(5, line.quantity());
+		assertEquals(100_000, line.amount());
+		Draft eight = five.setAddon("a", "f1", DAILY_LUNCH, true, 8, this::nextId);
+		assertEquals(1, eight.lines().stream().filter(l -> l.kind() == ChargeKind.ADICIONAL).count());
+		assertEquals(160_000, find(eight, "a", ChargeKind.ADICIONAL).amount());
+		assertEquals(line.id(), find(eight, "a", ChargeKind.ADICIONAL).id());
+		assertSame(eight, eight.setAddon("a", "f1", DAILY_LUNCH, true, 8, this::nextId));
+		assertEquals(april.lines(), eight.setAddon("a", "f1", DAILY_LUNCH, false, 8, this::nextId).lines());
+	}
+
+	@Test
+	void theQuantityOfAnAddonMustBeAtLeastOne() {
+		Draft april = draft(YearMonth.of(2027, 4), List.of(a));
+		for (int quantity : new int[] { 0, -1 }) {
+			assertEquals("invalid_quantity", assertThrows(SettlementRuleException.class,
+					() -> april.setAddon("a", "f1", DAILY_LUNCH, true, quantity, this::nextId)).code());
+		}
+	}
+
+	@Test
+	void otherLinesHaveQuantityOne() {
+		assertTrue(draft(MARCH, List.of(a)).lines().stream().allMatch(l -> l.quantity() == 1));
+	}
+
+	@Test
 	void thereAreNoAddonsInFebruary() {
 		Draft february = draft(YearMonth.of(2027, 2), List.of(a));
 		assertEquals("no_addons_in_february", assertThrows(SettlementRuleException.class,

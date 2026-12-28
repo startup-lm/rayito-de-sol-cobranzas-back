@@ -205,7 +205,8 @@ public class SettlementRepository {
 
 	private static final String LINE_COLUMNS = """
 			id, alumno_id, familia_id, tipo, descripcion, monto, jornada_id, adicional_id, ciclo_lectivo, numero_cuota,
-			cantidad_cuotas, editada, motivo_edicion, modo, valor, base, descuento_hermanos, borrada, motivo_borrado""";
+			cantidad_cuotas, editada, motivo_edicion, modo, valor, base, descuento_hermanos, borrada, motivo_borrado,
+			cantidad""";
 
 	private record Row(DraftLine line, boolean deleted, String deletedReason) {
 	}
@@ -223,7 +224,7 @@ public class SettlementRepository {
 							(Integer) rs.getObject(9), (Integer) rs.getObject(10), (Integer) rs.getObject(11),
 							rs.getBoolean(12), rs.getString(13), bonus ? mode(rs.getString(14)) : null,
 							bonus ? rs.getBigDecimal(15) : null, bonus ? base(rs.getString(16)) : null,
-							rs.getBoolean(17));
+							rs.getBoolean(17), rs.getInt(20));
 					return new Row(line, rs.getBoolean(18), rs.getString(19));
 				}).list();
 	}
@@ -250,11 +251,11 @@ public class SettlementRepository {
 		jdbc.sql("""
 				insert into public.lineas_liquidacion (id, jardin_id, liquidacion_id, alumno_id, familia_id, tipo,
 				  descripcion, monto, jornada_id, adicional_id, mes_consumo, ciclo_lectivo, numero_cuota,
-				  cantidad_cuotas, modo, valor, base, editada, motivo_edicion, descuento_hermanos)
+				  cantidad_cuotas, modo, valor, base, editada, motivo_edicion, descuento_hermanos, cantidad)
 				values (cast(:id as uuid), :school, :liquidation, cast(:student as uuid), cast(:family as uuid), :type,
 				  :label, :amount, cast(:schedule as uuid), cast(:addon as uuid), cast(:consumption as date),
 				  cast(:year as smallint), cast(:installment as smallint), cast(:installments as smallint),
-				  cast(:mode as text), cast(:value as numeric), cast(:base as text), :edited, :reason, :sibling)""")
+				  cast(:mode as text), cast(:value as numeric), cast(:base as text), :edited, :reason, :sibling, :quantity)""")
 				.param("id", l.id()).param("school", school).param("liquidation", liquidation)
 				.param("student", l.studentId()).param("family", l.familyId())
 				.param("type", l.kind().name().toLowerCase(Locale.ROOT)).param("label", l.label())
@@ -263,7 +264,7 @@ public class SettlementRepository {
 				.param("year", l.enrollmentYear()).param("installment", l.installment())
 				.param("installments", l.installments()).param("mode", bonus ? mode(l.discountMode()) : null)
 				.param("value", bonus ? l.discountValue() : null).param("base", bonus ? base(l.discountBase()) : null)
-				.param("edited", l.edited()).param("reason", l.editReason()).param("sibling", l.siblingDiscount())
+				.param("edited", l.edited()).param("reason", l.editReason()).param("sibling", l.siblingDiscount()).param("quantity", l.quantity())
 				.update();
 	}
 
@@ -282,9 +283,9 @@ public class SettlementRepository {
 			else if (!previous.equals(line)) {
 				jdbc.sql("""
 						update public.lineas_liquidacion set descripcion = ?, monto = ?, jornada_id = cast(? as uuid),
-						  editada = ?, motivo_edicion = ? where id = cast(? as uuid) and jardin_id = ?""")
+						  editada = ?, motivo_edicion = ?, cantidad = ? where id = cast(? as uuid) and jardin_id = ?""")
 						.params(line.label(), line.amount(), line.scheduleOptionId(), line.edited(), line.editReason(),
-								line.id(), school)
+								line.quantity(), line.id(), school)
 						.update();
 			}
 		}
@@ -386,7 +387,7 @@ public class SettlementRepository {
 		});
 	}
 
-	public Stored setAddon(YearMonth period, UUID studentId, UUID addonId, boolean enabled) {
+	public Stored setAddon(YearMonth period, UUID studentId, UUID addonId, boolean enabled, int quantity) {
 		return change(period, (d, ctx) -> {
 			Student student = ctx.student(studentId.toString());
 			String key = addonId.toString();
@@ -397,7 +398,7 @@ public class SettlementRepository {
 				throw new SettlementRuleException("addon_inactive", "El adicional está inactivo");
 			}
 			AddonSetting addon = new AddonSetting(key, ctx.addonNames().get(key), ctx.addonPrices().get(key));
-			return d.setAddon(student.input().id(), student.input().familyId(), addon, enabled, ids());
+			return d.setAddon(student.input().id(), student.input().familyId(), addon, enabled, quantity, ids());
 		});
 	}
 

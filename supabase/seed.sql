@@ -14,9 +14,9 @@ insert into public.salas (id, jardin_id, nombre, grupo_sala) values
   ('00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000001', 'Sala de 3 de prueba', 'salas_2_a_4')
 on conflict do nothing;
 
-insert into public.jornadas (id, jardin_id, grupo_sala, nombre, horario, cuota_mensual) values
-  ('00000000-0000-0000-0000-000000000021', '00000000-0000-0000-0000-000000000001', 'maternal', 'Simple', '8 a 12', 10000),
-  ('00000000-0000-0000-0000-000000000022', '00000000-0000-0000-0000-000000000001', 'salas_2_a_4', 'Completa', '8 a 17', 20000)
+insert into public.jornadas (id, jardin_id, grupo_sala, nombre, horario, cuota_mensual, lleva_turno) values
+  ('00000000-0000-0000-0000-000000000021', '00000000-0000-0000-0000-000000000001', 'maternal', 'Simple', '8 a 12', 10000, true),
+  ('00000000-0000-0000-0000-000000000022', '00000000-0000-0000-0000-000000000001', 'salas_2_a_4', 'Completa', '8 a 17', 20000, false)
 on conflict do nothing;
 
 insert into public.adicionales (id, jardin_id, nombre, precio_mensual)
@@ -36,7 +36,7 @@ insert into public.alumnos (id, jardin_id, familia_id, nombre, apellido, fecha_n
   jornada_id, turno, fecha_alta)
 values ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000001',
   '00000000-0000-0000-0000-000000000041', 'Alumno', 'Inventado', '2024-05-10',
-  '00000000-0000-0000-0000-000000000012', 'salas_2_a_4', '00000000-0000-0000-0000-000000000022', 'manana',
+  '00000000-0000-0000-0000-000000000012', 'salas_2_a_4', '00000000-0000-0000-0000-000000000022', null,
   '2027-02-01')
 on conflict do nothing;
 

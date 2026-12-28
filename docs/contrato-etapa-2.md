@@ -1,6 +1,6 @@
 # Contrato de la etapa 2
 
-La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de TypeScript se pueden generar desde ese archivo. Está implementado en el back (versión 0.18.1) y `docs/openapi.json` lo describe tal como responde la API. Los dos archivos coinciden.
+La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de TypeScript se pueden generar desde ese archivo. Está implementado en el back (versión 0.19.0) y `docs/openapi.json` lo describe tal como responde la API. Los dos archivos coinciden.
 
 ## Convenciones
 - JSON en inglés y camelCase. Enums en minúscula (`maternal`, `rooms_2_to_4`, `morning`, `cuota`, `draft`).
@@ -40,6 +40,10 @@ La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de
 - `PUT /api/enrollments/{schoolYear}` recalcula los borradores: lo que falta cobrar se reparte entre los meses sin publicar. Quitar un mes con cuota publicada es 409 (`published_enrollment_month`).
 - `GET /api/students/{id}/pending-enrollment` devuelve 0 si el ciclo está pagado en un solo pago, y los alumnos traen `enrollmentsPaid` con `schoolYear` y `paidOn`.
 - Un mes publicado devuelve siempre `errors` vacío y `missingStudentCount` en 0.
+
+## Cantidad de adicionales y turno
+- `PUT /api/settlements/{period}/students/{studentId}/addons/{addonId}` recibe `{enabled, quantity}`. `quantity` es opcional (1 si falta) y mínimo 1; el monto es `quantity` por el precio del adicional. Marcarlo de nuevo con otra cantidad actualiza la línea. En las líneas, `quantity` solo viene en los adicionales.
+- `shift` del alumno es opcional (`null` si no tiene). La jornada trae `hasShift` (true por defecto) para que el front sepa si pedir turno; el nombre de la jornada se puede editar y no sirve para eso. El back no rechaza un turno en una jornada sin turno.
 
 ## Cambios respecto de la primera propuesta del contrato
 - La bonificación (`POST .../students/{studentId}/discounts`) lleva `mode`, `value`, `base` y `reason`. El alumno va en la ruta; ya no hay `studentId` ni `label` en el cuerpo.

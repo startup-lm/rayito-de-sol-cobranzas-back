@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 0.19.0
+
+Correcciones pedidas por el front.
+
+- Adicionales con cantidad: `PUT .../addons/{addonId}` recibe `quantity` (opcional, 1 si falta, mínimo 1) y el monto es cantidad por el precio del adicional. Volver a marcarlo con otra cantidad recalcula la misma línea. La línea del adicional devuelve `quantity`; las demás, null.
+- Turno opcional: `shift` del alumno deja de ser obligatorio. La jornada gana `hasShift` (por defecto true) para saber si lleva turno sin depender de su nombre, que se puede editar. El back no cruza los dos datos.
+- Migración `20261224100000`: `alumnos.turno` admite null, `jornadas.lleva_turno` y `lineas_liquidacion.cantidad`.
+- Los índices de los Avisos no se tocan: las tablas de avisos son de la etapa 3.
+
 ## 0.18.1
 
 Correcciones de la revisión de la etapa 2.

@@ -1258,6 +1258,11 @@
         "properties" : {
           "enabled" : {
             "type" : "boolean"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
           }
         },
         "required" : [ "enabled" ]
@@ -1647,6 +1652,10 @@
           "label" : {
             "type" : "string"
           },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "scheduleOptionId" : {
             "type" : "string",
             "format" : "uuid"
@@ -1792,6 +1801,9 @@
       "ScheduleOption" : {
         "type" : "object",
         "properties" : {
+          "hasShift" : {
+            "type" : "boolean"
+          },
           "hours" : {
             "type" : "string",
             "minLength" : 1
@@ -2000,7 +2012,7 @@
             "format" : "date"
           }
         },
-        "required" : [ "birthDate", "enrolledFrom", "firstName", "lastName", "roomId", "scheduleOptionId", "shift" ]
+        "required" : [ "birthDate", "enrolledFrom", "firstName", "lastName", "roomId", "scheduleOptionId" ]
       },
       "StudentTotal" : {
         "type" : "object",

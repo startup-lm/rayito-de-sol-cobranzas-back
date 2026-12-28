@@ -440,4 +440,80 @@ class SettlementApiTest extends ApiTest {
 				.andExpect(jsonPath("$.errors.length()").value(0))
 				.andExpect(jsonPath("$.totals.missingStudentCount").value(0));
 	}
+
+	// --- Cantidad de adicionales y turno opcional ---
+
+	@Test
+	void anAddonIsChargedByQuantityTimesPrice() throws Exception {
+		UUID addon = create("/api/addons", """
+				{"name":"Comedor diario","monthlyPrice":20000,"active":true}""");
+		generate("2027-04");
+		String path = "/api/settlements/2027-04/students/" + student + "/addons/" + addon;
+		call(admin, PUT, path, "{\"enabled\":true,\"quantity\":5}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.lines[?(@.kind=='adicional')].quantity").value(5))
+				.andExpect(jsonPath("$.lines[?(@.kind=='adicional')].amount").value(100_000))
+				.andExpect(jsonPath("$.totals.total").value(1_100_000));
+		// Volver a marcarlo con otra cantidad lo recalcula, no lo duplica.
+		call(admin, PUT, path, "{\"enabled\":true,\"quantity\":8}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.lines[?(@.kind=='adicional')]", org.hamcrest.Matchers.hasSize(1)))
+				.andExpect(jsonPath("$.lines[?(@.kind=='adicional')].amount").value(160_000))
+				.andExpect(jsonPath("$.totals.total").value(1_160_000));
+		// Sin cantidad se marca 1.
+		call(admin, PUT, path, "{\"enabled\":false}").andExpect(status().isOk());
+		call(admin, PUT, path, "{\"enabled\":true}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.lines[?(@.kind=='adicional')].quantity").value(1))
+				.andExpect(jsonPath("$.lines[?(@.kind=='adicional')].amount").value(20_000));
+		call(admin, PUT, path, "{\"enabled\":true,\"quantity\":0}").andExpect(status().isBadRequest());
+		call(admin, PUT, path, "{\"enabled\":true,\"quantity\":-2}").andExpect(status().isBadRequest());
+		// La cantidad queda guardada y se lee igual.
+		call(admin, PUT, path, "{\"enabled\":true,\"quantity\":3}").andExpect(status().isOk());
+		call(admin, GET, "/api/settlements/2027-04", null)
+				.andExpect(jsonPath("$.lines[?(@.kind=='adicional')].quantity").value(3));
+		assertEquals(3, jdbc.sql("select cantidad from public.lineas_liquidacion where jardin_id = ? and tipo = 'adicional'")
+				.param(school).query(Integer.class).single());
+	}
+
+	@Test
+	void otherLinesDoNotExposeAQuantity() throws Exception {
+		call(admin, POST, "/api/settlements", "{\"period\":\"2027-03\"}").andExpect(status().isCreated())
+				.andExpect(jsonPath("$.lines[0].quantity").doesNotExist());
+	}
+
+	@Test
+	void theShiftOfAStudentIsOptionalAndTheScheduleSaysWhetherItHasShift() throws Exception {
+		UUID withoutShift = create("/api/schedule-options", """
+				{"roomGroup":"rooms_2_to_4","name":"Cualquier nombre","hours":"8 a 18","monthlyFee":900000,
+				 "hasShift":false}""");
+		call(admin, GET, "/api/settings", null)
+				.andExpect(jsonPath("$.scheduleOptions[?(@.id=='" + withoutShift + "')].hasShift").value(false))
+				.andExpect(jsonPath("$.scheduleOptions[?(@.id=='" + option + "')].hasShift").value(true));
+		UUID noShiftStudent = create("/api/families/" + family + "/students", """
+				{"firstName":"Alumno","lastName":"Inventado","birthDate":"2023-01-01","roomId":"%s",
+				 "scheduleOptionId":"%s","enrolledFrom":"2027-02-01"}""".formatted(room, withoutShift));
+		call(admin, GET, "/api/families/" + family, null).andExpect(status().isOk())
+				.andExpect(jsonPath("$.students[?(@.id=='" + noShiftStudent + "')].shift").value(org.hamcrest.Matchers.contains((Object) null)))
+				.andExpect(jsonPath("$.students[?(@.id=='" + student + "')].shift").value("morning"));
+		// Se puede editar con y sin turno, y renombrar la jornada no cambia el dato.
+		call(admin, PUT, "/api/schedule-options/" + withoutShift, """
+				{"roomGroup":"rooms_2_to_4","name":"Nombre editado","hours":"8 a 18","monthlyFee":900000,"hasShift":false}""")
+				.andExpect(status().isNoContent());
+		call(admin, GET, "/api/settings", null)
+				.andExpect(jsonPath("$.scheduleOptions[?(@.id=='" + withoutShift + "')].hasShift").value(false));
+		call(admin, PUT, "/api/students/" + noShiftStudent, """
+				{"firstName":"Alumno","lastName":"Inventado","birthDate":"2023-01-01","roomId":"%s",
+				 "scheduleOptionId":"%s","shift":"afternoon","enrolledFrom":"2027-02-01"}""".formatted(room, option))
+				.andExpect(status().isNoContent());
+		call(admin, PUT, "/api/students/" + noShiftStudent, """
+				{"firstName":"Alumno","lastName":"Inventado","birthDate":"2023-01-01","roomId":"%s",
+				 "scheduleOptionId":"%s","shift":null,"enrolledFrom":"2027-02-01"}""".formatted(room, withoutShift))
+				.andExpect(status().isNoContent());
+	}
+
+	@Test
+	void ifTheScheduleDoesNotSayAnythingItHasShiftByDefault() throws Exception {
+		UUID plain = create("/api/schedule-options", """
+				{"roomGroup":"maternal","name":"Sin dato","hours":"8 a 12","monthlyFee":1000}""");
+		call(admin, GET, "/api/settings", null)
+				.andExpect(jsonPath("$.scheduleOptions[?(@.id=='" + plain + "')].hasShift").value(true));
+	}
 }

@@ -42,8 +42,13 @@ public class SettingsRepository {
 	public record Room(UUID id, @NotBlank String name, @NotNull RoomGroup roomGroup) {
 	}
 
+	/** {@code hasShift} dice si la jornada lleva turno; no se deduce del nombre, que se puede editar. */
 	public record ScheduleOption(UUID id, @NotNull RoomGroup roomGroup, @NotBlank String name, @NotBlank String hours,
-			@NotNull @PositiveOrZero Long monthlyFee) {
+			@NotNull @PositiveOrZero Long monthlyFee, Boolean hasShift) {
+
+		public ScheduleOption {
+			hasShift = hasShift == null || hasShift;
+		}
 	}
 
 	public record Addon(UUID id, @NotBlank String name, @NotNull @PositiveOrZero Long monthlyPrice,
@@ -92,11 +97,11 @@ public class SettingsRepository {
 					.query((rs, i) -> new Room(rs.getObject(1, UUID.class), rs.getString(2), RoomGroup.of(rs.getString(3))))
 					.list();
 			List<ScheduleOption> options = jdbc.sql("""
-					select id, grupo_sala, nombre, horario, cuota_mensual
+					select id, grupo_sala, nombre, horario, cuota_mensual, lleva_turno
 					from public.jornadas where jardin_id = ? order by grupo_sala, cuota_mensual, nombre""")
 					.param(school)
 					.query((rs, i) -> new ScheduleOption(rs.getObject(1, UUID.class), RoomGroup.of(rs.getString(2)),
-							rs.getString(3), rs.getString(4), rs.getLong(5)))
+							rs.getString(3), rs.getString(4), rs.getLong(5), rs.getBoolean(6)))
 					.list();
 			List<Addon> addons = jdbc.sql(
 					"select id, nombre, precio_mensual, activo from public.adicionales where jardin_id = ? order by nombre")
@@ -165,18 +170,19 @@ public class SettingsRepository {
 
 	public UUID createScheduleOption(ScheduleOption option) {
 		return transaction.executeAsAdmin((member, jdbc) -> jdbc.sql("""
-				insert into public.jornadas (jardin_id, grupo_sala, nombre, horario, cuota_mensual)
-				values (?, ?, ?, ?, ?) returning id""")
-				.params(member.schoolId(), option.roomGroup().column, option.name(), option.hours(), option.monthlyFee())
+				insert into public.jornadas (jardin_id, grupo_sala, nombre, horario, cuota_mensual, lleva_turno)
+				values (?, ?, ?, ?, ?, ?) returning id""")
+				.params(member.schoolId(), option.roomGroup().column, option.name(), option.hours(), option.monthlyFee(),
+						option.hasShift())
 				.query(UUID.class).single());
 	}
 
 	public void updateScheduleOption(UUID id, ScheduleOption option) {
 		transaction.executeAsAdmin((member, jdbc) -> found(jdbc.sql("""
-				update public.jornadas set grupo_sala = ?, nombre = ?, horario = ?, cuota_mensual = ?
+				update public.jornadas set grupo_sala = ?, nombre = ?, horario = ?, cuota_mensual = ?, lleva_turno = ?
 				where jardin_id = ? and id = ?""")
 				.params(option.roomGroup().column, option.name(), option.hours(), option.monthlyFee(),
-						member.schoolId(), id)
+						option.hasShift(), member.schoolId(), id)
 				.update()));
 	}
 

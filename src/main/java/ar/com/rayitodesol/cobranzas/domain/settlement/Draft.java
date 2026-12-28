@@ -136,8 +136,17 @@ public record Draft(YearMonth period, boolean published, List<DraftLine> lines, 
 				? l.withSchedule(option, amount, stripped) : l).toList());
 	}
 
-	/** Marca o desmarca un adicional que el alumno usó el mes anterior (mes vencido). */
+	/** Marca un adicional con cantidad 1 o lo desmarca. */
 	public Draft setAddon(String studentId, String familyId, AddonSetting addon, boolean used, Supplier<String> ids) {
+		return setAddon(studentId, familyId, addon, used, 1, ids);
+	}
+
+	/**
+	 * Marca o desmarca un adicional que el alumno usó el mes anterior (mes vencido). El monto es la cantidad por el
+	 * precio mensual del adicional. Volver a marcarlo con otra cantidad recalcula la línea.
+	 */
+	public Draft setAddon(String studentId, String familyId, AddonSetting addon, boolean used, int quantity,
+			Supplier<String> ids) {
 		requireDraft();
 		if (period.getMonthValue() <= 2) {
 			throw new SettlementRuleException("no_addons_in_february", "No hay adicionales para marcar en febrero");
@@ -148,14 +157,21 @@ public record Draft(YearMonth period, boolean published, List<DraftLine> lines, 
 		if (!used) {
 			return existing == null ? this : withLines(lines.stream().filter(l -> l != existing).toList());
 		}
+		if (quantity < 1) {
+			throw new SettlementRuleException("invalid_quantity", "La cantidad debe ser al menos 1");
+		}
+		long amount = Math.multiplyExact((long) quantity, addon.monthlyPrice());
 		if (existing != null) {
-			return this;
+			if (existing.quantity() == quantity && !existing.edited()) {
+				return this;
+			}
+			return withLines(lines.stream().map(l -> l == existing ? l.withQuantity(quantity, amount) : l).toList());
 		}
 		String month = period.minusMonths(1).getMonth()
 				.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag("es"));
 		List<DraftLine> next = new ArrayList<>(lines);
 		next.add(new DraftLine(ids.get(), studentId, familyId, ChargeKind.ADICIONAL, addon.name() + " (" + month + ")",
-				addon.monthlyPrice(), null, addon.id(), null, null, null, false, null));
+				amount, null, addon.id(), null, null, null, false, null, null, null, null, false, quantity));
 		return withLines(next);
 	}
 

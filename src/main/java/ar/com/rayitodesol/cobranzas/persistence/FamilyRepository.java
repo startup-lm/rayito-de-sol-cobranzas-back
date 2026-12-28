@@ -46,7 +46,7 @@ public class FamilyRepository {
 
 	/** Del menor se guardan nombre, apellido, fecha de nacimiento, sala y lo que define su cuota. */
 	public record StudentData(@NotBlank String firstName, @NotBlank String lastName, @NotNull LocalDate birthDate,
-			@NotNull UUID roomId, @NotNull UUID scheduleOptionId, @NotNull Shift shift,
+			@NotNull UUID roomId, @NotNull UUID scheduleOptionId, Shift shift,
 			@NotNull LocalDate enrolledFrom, LocalDate withdrawnFrom) {
 	}
 
@@ -127,7 +127,7 @@ public class FamilyRepository {
 				.param(family)
 				.query((rs, i) -> new Student(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
 						rs.getObject(4, LocalDate.class), rs.getObject(5, UUID.class), rs.getObject(6, UUID.class),
-						rs.getString(7).equals("manana") ? Shift.MORNING : Shift.AFTERNOON,
+						rs.getString(7) == null ? null : rs.getString(7).equals("manana") ? Shift.MORNING : Shift.AFTERNOON,
 						rs.getObject(8, LocalDate.class), rs.getObject(9, LocalDate.class), List.of()))
 				.list().stream().map(student -> new Student(student.id(), student.firstName(), student.lastName(),
 						student.birthDate(), student.roomId(), student.scheduleOptionId(), student.shift(),
@@ -260,7 +260,7 @@ public class FamilyRepository {
 	}
 
 	private static String column(Shift shift) {
-		return shift == Shift.MORNING ? "manana" : "tarde";
+		return shift == null ? null : shift == Shift.MORNING ? "manana" : "tarde";
 	}
 
 	private static String column(DocumentType type) {

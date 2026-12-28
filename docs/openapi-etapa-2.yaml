@@ -383,7 +383,7 @@ paths:
       tags: [Liquidación]
       operationId: setAddon
       summary: Marcar o desmarcar un adicional consumido el mes anterior
-      description: Se cobra a mes vencido, así que en febrero no hay adicionales.
+      description: Se cobra a mes vencido, así que en febrero no hay adicionales. El monto es `quantity` (1 si no se indica) por el precio del adicional; volver a marcarlo con otra cantidad lo recalcula.
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AddonMark" } } } }
       responses:
         "200": { description: Borrador actualizado, content: { application/json: { schema: { $ref: "#/components/schemas/Settlement" } } } }
@@ -523,6 +523,7 @@ components:
         name: { type: string }
         hours: { type: string }
         monthlyFee: { type: integer, format: int64, minimum: 0 }
+        hasShift: { type: boolean, default: true, description: "Si la jornada lleva turno. No se deduce del nombre, que se puede editar." }
     ScheduleOption:
       allOf:
         - { $ref: "#/components/schemas/ScheduleOptionInput" }
@@ -572,14 +573,14 @@ components:
         - { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
     StudentInput:
       type: object
-      required: [firstName, lastName, birthDate, roomId, scheduleOptionId, shift, enrolledFrom]
+      required: [firstName, lastName, birthDate, roomId, scheduleOptionId, enrolledFrom]
       properties:
         firstName: { type: string }
         lastName: { type: string }
         birthDate: { type: string, format: date }
         roomId: { type: string, format: uuid }
         scheduleOptionId: { type: string, format: uuid }
-        shift: { $ref: "#/components/schemas/Shift" }
+        shift: { nullable: true, allOf: [{ $ref: "#/components/schemas/Shift" }], description: Opcional. Solo tiene sentido si la jornada lleva turno. }
         enrolledFrom: { type: string, format: date }
         withdrawnFrom: { type: string, format: date, nullable: true }
     EnrollmentPaid:
@@ -648,6 +649,7 @@ components:
         scheduleOptionId: { type: string, format: uuid, nullable: true }
         addonId: { type: string, format: uuid, nullable: true }
         consumptionMonth: { type: string, nullable: true, example: "2027-02", description: Mes de consumo de un adicional }
+        quantity: { type: integer, nullable: true, minimum: 1, description: Cantidad de un adicional; el monto es cantidad x precio. null en las demás líneas. }
         edited: { type: boolean }
         editReason: { type: string, nullable: true }
         discount:
@@ -705,7 +707,12 @@ components:
       properties:
         scheduleOptionId: { type: string, format: uuid }
         reason: { type: string, minLength: 1 }
-    AddonMark: { type: object, required: [enabled], properties: { enabled: { type: boolean } } }
+    AddonMark:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+        quantity: { type: integer, minimum: 1, default: 1, description: "Cantidad usada en el mes (por ejemplo, días de comedor). El monto es cantidad x precio. Se ignora al desmarcar." }
     DiscountLineInput:
       type: object
       description: El alumno va en la ruta. El motivo es obligatorio y queda en la línea.

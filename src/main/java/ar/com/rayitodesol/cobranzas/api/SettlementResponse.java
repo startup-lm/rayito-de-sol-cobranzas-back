@@ -25,8 +25,8 @@ public record SettlementResponse(String period, String status, LocalDate publish
 	}
 
 	public record Line(UUID id, UUID studentId, UUID familyId, String kind, String label, long amount,
-			UUID scheduleOptionId, UUID addonId, String consumptionMonth, boolean edited, String editReason,
-			Discount discount) {
+			UUID scheduleOptionId, UUID addonId, String consumptionMonth, Integer quantity, boolean edited,
+			String editReason, Discount discount) {
 	}
 
 	public record Problem(UUID studentId, UUID familyId, String message) {
@@ -76,7 +76,8 @@ public record SettlementResponse(String period, String status, LocalDate publish
 				l.kind().name().toLowerCase(Locale.ROOT), l.label(), l.amount(),
 				l.scheduleOptionId() == null ? null : UUID.fromString(l.scheduleOptionId()),
 				l.addonId() == null ? null : UUID.fromString(l.addonId()),
-				l.kind() == ChargeKind.ADICIONAL ? period.minusMonths(1).toString() : null, l.edited(),
+				l.kind() == ChargeKind.ADICIONAL ? period.minusMonths(1).toString() : null,
+				l.kind() == ChargeKind.ADICIONAL ? l.quantity() : null, l.edited(),
 				l.editReason(),
 				bonus ? new Discount(l.discountMode() == ar.com.rayitodesol.cobranzas.domain.fee.DiscountLine.Mode.PCT
 						? DiscountMode.PCT : DiscountMode.FIJO, l.discountValue(),

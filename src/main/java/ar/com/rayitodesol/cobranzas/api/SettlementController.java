@@ -41,7 +41,8 @@ public class SettlementController {
 	public record ScheduleChange(@NotNull UUID scheduleOptionId, @NotBlank String reason) {
 	}
 
-	public record AddonMark(@NotNull Boolean enabled) {
+	/** {@code quantity} es opcional: sin él se marca 1. Se ignora al desmarcar. */
+	public record AddonMark(@NotNull Boolean enabled, @jakarta.validation.constraints.Min(1) Integer quantity) {
 	}
 
 	public record DiscountInput(@NotNull DiscountMode mode, @NotNull @PositiveOrZero BigDecimal value,
@@ -126,7 +127,8 @@ public class SettlementController {
 	@PutMapping("/settlements/{period}/students/{studentId}/addons/{addonId}")
 	public SettlementResponse setAddon(@PathVariable String period, @PathVariable UUID studentId,
 			@PathVariable UUID addonId, @Valid @RequestBody AddonMark body) {
-		return SettlementResponse.of(settlements.setAddon(period(period), studentId, addonId, body.enabled()));
+		return SettlementResponse.of(settlements.setAddon(period(period), studentId, addonId, body.enabled(),
+				body.quantity() == null ? 1 : body.quantity()));
 	}
 
 	@PostMapping("/settlements/{period}/missing-students")
