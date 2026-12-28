@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 0.18.0
+
+- Endpoints de la liquidación: generar, ver, listar el año, editar y borrar líneas con motivo, cambiar la jornada, marcar adicionales, sumar altas, agregar bonificaciones y publicar. Los totales los calcula el back.
+- Ajuste por inflación (`/api/adjustments` y `/preview`), matrícula pendiente y matrícula pagada en un solo pago, y escalones del descuento por hermanos (`PUT /api/settings/siblings-discount`, también en `GET /api/settings`).
+- Errores uniformes con `code` (409 mes publicado o alumnos sin precio, 422 reglas, 400 período o porcentaje inválido).
+- Migración `20261222120000`: marca del descuento por hermanos en las líneas, unicidad que ignora las líneas borradas y auditoría de ediciones, bajas y altas de adicionales y bonificaciones.
+- La generación y la publicación quedan en `registro_auditoria` por el alta de la liquidación y el cambio de estado.
+- Contrato: la bonificación lleva `reason` (el alumno va en la ruta) en lugar de `label`.
+- Seed ampliado (hermano menor, matrícula 2028, materiales y un escalón de hermanos, todo inventado) y prueba de aceptación con totales calculados a mano.
+- Supuesto: el ajuste por inflación actualiza también la matrícula de cada ciclo con cuotas en borradores y la del ciclo más reciente.
+
 ## 0.17.0
 
 - Bonificaciones por alumno en el borrador (porcentaje o monto fijo, sobre la cuota o el total) con `applyDiscounts`; se recalculan cada vez que cambian los montos del alumno, incluso con el ajuste por inflación. No se editan: se borran con motivo y se agrega otra.

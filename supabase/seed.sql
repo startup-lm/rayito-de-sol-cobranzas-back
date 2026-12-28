@@ -39,3 +39,34 @@ values ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-0000000
   '00000000-0000-0000-0000-000000000012', 'salas_2_a_4', '00000000-0000-0000-0000-000000000022', 'manana',
   '2027-02-01')
 on conflict do nothing;
+
+-- Un hermano menor, para probar el descuento por hermanos.
+insert into public.alumnos (id, jardin_id, familia_id, nombre, apellido, fecha_nacimiento, sala_id, grupo_sala,
+  jornada_id, turno, fecha_alta)
+values ('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000041', 'Hermano', 'Inventado', '2025-08-20',
+  '00000000-0000-0000-0000-000000000011', 'maternal', '00000000-0000-0000-0000-000000000021', 'tarde',
+  '2027-02-01')
+on conflict do nothing;
+
+-- Matrícula 2028 en 4 cuotas (agosto a noviembre de 2027) y materiales de marzo para la jornada completa.
+insert into public.matriculas (jardin_id, ciclo_lectivo, jornada_id, monto) values
+  ('00000000-0000-0000-0000-000000000001', 2028, '00000000-0000-0000-0000-000000000021', 20000),
+  ('00000000-0000-0000-0000-000000000001', 2028, '00000000-0000-0000-0000-000000000022', 40000)
+on conflict do nothing;
+
+insert into public.meses_matricula (jardin_id, ciclo_lectivo, mes) values
+  ('00000000-0000-0000-0000-000000000001', 2028, '2027-08-01'),
+  ('00000000-0000-0000-0000-000000000001', 2028, '2027-09-01'),
+  ('00000000-0000-0000-0000-000000000001', 2028, '2027-10-01'),
+  ('00000000-0000-0000-0000-000000000001', 2028, '2027-11-01')
+on conflict do nothing;
+
+insert into public.meses_materiales (jardin_id, jornada_id, mes)
+values ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000022', '2027-03-01')
+on conflict do nothing;
+
+-- Escalón inventado del descuento por hermanos: el segundo hijo recibe 10 % de la cuota.
+insert into public.descuentos_hermanos (jardin_id, desde_hijo, modo, valor, base)
+values ('00000000-0000-0000-0000-000000000001', 2, 'pct', 10, 'cuota')
+on conflict do nothing;

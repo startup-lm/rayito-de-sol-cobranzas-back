@@ -703,13 +703,13 @@ components:
     AddonMark: { type: object, required: [enabled], properties: { enabled: { type: boolean } } }
     DiscountLineInput:
       type: object
-      required: [studentId, label, mode, value, base]
+      description: El alumno va en la ruta. El motivo es obligatorio y queda en la línea.
+      required: [mode, value, base, reason]
       properties:
-        studentId: { type: string, format: uuid }
-        label: { type: string }
         mode: { $ref: "#/components/schemas/DiscountMode" }
         value: { type: number, minimum: 0, description: Porcentaje hasta 100 con 2 decimales, o pesos enteros }
         base: { $ref: "#/components/schemas/DiscountBase" }
+        reason: { type: string, minLength: 1 }
     AdjustmentRequest:
       type: object
       required: [scheduleOptionIds, pct]

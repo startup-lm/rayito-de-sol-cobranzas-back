@@ -254,7 +254,7 @@ public record Draft(YearMonth period, boolean published, List<DraftLine> lines, 
 	public Draft publish() {
 		requireDraft();
 		if (!errors.isEmpty()) {
-			throw new SettlementRuleException("students_without_price", "Hay alumnos sin precio");
+			throw new SettlementRuleException("students_without_price", "Hay alumnos sin precio", errors);
 		}
 		return new Draft(period, true, lines, errors, deletedLines);
 	}

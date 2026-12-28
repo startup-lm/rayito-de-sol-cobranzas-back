@@ -1,5 +1,6 @@
 package ar.com.rayitodesol.cobranzas.api;
 
+import ar.com.rayitodesol.cobranzas.domain.settlement.SettlementRuleException;
 import ar.com.rayitodesol.cobranzas.persistence.NotFoundException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,23 @@ public class ApiErrors {
 	@ExceptionHandler(NotFoundException.class)
 	ProblemDetail notFound() {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No encontrado");
+	}
+
+	@ExceptionHandler(SettlementRuleException.class)
+	ProblemDetail rule(SettlementRuleException e) {
+		HttpStatus status = switch (e.code()) {
+			case "settlement_published", "students_without_price" -> HttpStatus.CONFLICT;
+			case "line_not_found" -> HttpStatus.NOT_FOUND;
+			case "invalid_percentage", "no_schedules_chosen", "invalid_period" -> HttpStatus.BAD_REQUEST;
+			default -> HttpStatus.UNPROCESSABLE_CONTENT;
+		};
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, e.getMessage());
+		problem.setProperty("code", e.code());
+		if (!e.errors().isEmpty()) {
+			problem.setProperty("errors", e.errors().stream().map(x -> java.util.Map.of("studentId", x.studentId(),
+					"familyId", x.familyId(), "message", x.message())).toList());
+		}
+		return problem;
 	}
 
 	@ExceptionHandler(DataAccessException.class)

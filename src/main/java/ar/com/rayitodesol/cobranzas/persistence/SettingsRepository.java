@@ -65,7 +65,7 @@ public class SettingsRepository {
 	}
 
 	public record Settings(Billing billing, List<Room> rooms, List<ScheduleOption> scheduleOptions, List<Addon> addons,
-			List<Enrollment> enrollments, List<MaterialsMonths> materials) {
+			List<Enrollment> enrollments, List<MaterialsMonths> materials, List<SiblingStep> siblingsDiscount) {
 	}
 
 	private final UserTransaction transaction;
@@ -103,7 +103,8 @@ public class SettingsRepository {
 			return new Settings(billing, rooms, options, addons, enrollments(jdbc, school),
 					options.stream()
 							.map(o -> new MaterialsMonths(o.id(), materialsMonths(jdbc, school, o.id())))
-							.toList());
+							.toList(),
+					SettlementRepository.siblingSteps(jdbc, school));
 		});
 	}
 
