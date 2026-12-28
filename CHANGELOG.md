@@ -7,6 +7,7 @@
 - Errores uniformes con `code` (409 mes publicado o alumnos sin precio, 422 reglas, 400 período o porcentaje inválido).
 - Migración `20261222120000`: marca del descuento por hermanos en las líneas, unicidad que ignora las líneas borradas y auditoría de ediciones, bajas y altas de adicionales y bonificaciones.
 - La generación y la publicación quedan en `registro_auditoria` por el alta de la liquidación y el cambio de estado.
+- `active` en los adicionales (alta, edición y lectura); un adicional inactivo no se puede marcar en la liquidación.
 - Contrato: la bonificación lleva `reason` (el alumno va en la ruta) en lugar de `label`.
 - Seed ampliado (hermano menor, matrícula 2028, materiales y un escalón de hermanos, todo inventado) y prueba de aceptación con totales calculados a mano.
 - Supuesto: el ajuste por inflación actualiza también la matrícula de cada ciclo con cuotas en borradores y la del ciclo más reciente.

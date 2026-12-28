@@ -21,9 +21,9 @@ class AuditTest extends ApiTest {
 	@Test
 	void recordsAdminChanges() throws Exception {
 		UUID addon = create("/api/addons", """
-				{"name":"Comedor","monthlyPrice":100}""");
+				{"name":"Comedor","monthlyPrice":100,"active":true}""");
 		String changed = """
-				{"name":"Comedor","monthlyPrice":200}""";
+				{"name":"Comedor","monthlyPrice":200,"active":true}""";
 		call(admin, PUT, "/api/addons/" + addon, changed).andExpect(status().isNoContent());
 		call(admin, PUT, "/api/addons/" + addon, changed).andExpect(status().isNoContent());
 		call(admin, DELETE, "/api/addons/" + addon, null).andExpect(status().isNoContent());
@@ -55,7 +55,7 @@ class AuditTest extends ApiTest {
 	@Test
 	void rejectedChangeLeavesNoEntry() throws Exception {
 		String addon = """
-				{"name":"Comedor","monthlyPrice":100}""";
+				{"name":"Comedor","monthlyPrice":100,"active":true}""";
 		create("/api/addons", addon);
 		call(admin, POST, "/api/addons", addon).andExpect(status().isConflict());
 		assertEquals(1, entries().size());

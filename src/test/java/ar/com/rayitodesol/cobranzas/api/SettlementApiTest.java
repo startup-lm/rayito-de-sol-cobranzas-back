@@ -157,7 +157,7 @@ class SettlementApiTest extends ApiTest {
 	@Test
 	void marksAddonsOnlyFromMarch() throws Exception {
 		UUID addon = create("/api/addons", """
-				{"name":"Comedor diario","monthlyPrice":20000}""");
+				{"name":"Comedor diario","monthlyPrice":20000,"active":true}""");
 		generate("2027-02");
 		call(admin, PUT, "/api/settlements/2027-02/students/" + student + "/addons/" + addon, "{\"enabled\":true}")
 				.andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("no_addons_in_february"));
@@ -171,6 +171,13 @@ class SettlementApiTest extends ApiTest {
 		// Marcarlo de nuevo después de haberlo desmarcado funciona.
 		call(admin, PUT, "/api/settlements/2027-04/students/" + student + "/addons/" + addon, "{\"enabled\":true}")
 				.andExpect(status().isOk());
+		// Un adicional inactivo no se puede marcar, pero sí desmarcar.
+		call(admin, PUT, "/api/addons/" + addon, """
+				{"name":"Comedor diario","monthlyPrice":20000,"active":false}""").andExpect(status().isNoContent());
+		call(admin, PUT, "/api/settlements/2027-04/students/" + student + "/addons/" + addon, "{\"enabled\":false}")
+				.andExpect(status().isOk());
+		call(admin, PUT, "/api/settlements/2027-04/students/" + student + "/addons/" + addon, "{\"enabled\":true}")
+				.andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("addon_inactive"));
 	}
 
 	@Test

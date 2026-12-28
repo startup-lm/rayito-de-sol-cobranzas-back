@@ -1234,6 +1234,9 @@
       "Addon" : {
         "type" : "object",
         "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -1248,7 +1251,7 @@
             "minLength" : 1
           }
         },
-        "required" : [ "monthlyPrice", "name" ]
+        "required" : [ "active", "monthlyPrice", "name" ]
       },
       "AddonMark" : {
         "type" : "object",

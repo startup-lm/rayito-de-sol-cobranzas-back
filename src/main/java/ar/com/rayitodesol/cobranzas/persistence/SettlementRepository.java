@@ -58,7 +58,7 @@ public class SettlementRepository {
 	}
 
 	private record Context(SettlementSettings settings, List<Student> students, List<SiblingDiscountStep> steps,
-			Map<String, String> addonNames, Map<String, Long> addonPrices) {
+			Map<String, String> addonNames, Map<String, Long> addonPrices, Set<String> activeAddons) {
 
 		List<StudentInput> inputs() {
 			return students.stream().map(Student::input).toList();
@@ -104,14 +104,18 @@ public class SettlementRepository {
 		List<SiblingDiscountStep> steps = steps(jdbc, school);
 		Map<String, String> addonNames = new HashMap<>();
 		Map<String, Long> addonPrices = new HashMap<>();
-		jdbc.sql("select id, nombre, precio_mensual from public.adicionales where jardin_id = ?").param(school)
+		Set<String> activeAddons = new HashSet<>();
+		jdbc.sql("select id, nombre, precio_mensual, activo from public.adicionales where jardin_id = ?").param(school)
 				.query((rs, i) -> {
 					addonNames.put(rs.getString(1), rs.getString(2));
 					addonPrices.put(rs.getString(1), rs.getLong(3));
+					if (rs.getBoolean(4)) {
+						activeAddons.add(rs.getString(1));
+					}
 					return 0;
 				}).list();
 		return new Context(new SettlementSettings(options, materials, materialsMonths, year, months), students, steps,
-				addonNames, addonPrices);
+				addonNames, addonPrices, activeAddons);
 	}
 
 	/** Ciclo lectivo cuyas cuotas de matrícula incluyen el mes; si ninguno, el más reciente configurado. */
@@ -363,6 +367,9 @@ public class SettlementRepository {
 			String key = addonId.toString();
 			if (!ctx.addonNames().containsKey(key)) {
 				throw new NotFoundException();
+			}
+			if (enabled && !ctx.activeAddons().contains(key)) {
+				throw new SettlementRuleException("addon_inactive", "El adicional está inactivo");
 			}
 			AddonSetting addon = new AddonSetting(key, ctx.addonNames().get(key), ctx.addonPrices().get(key));
 			return d.setAddon(student.input().id(), student.input().familyId(), addon, enabled, ids());

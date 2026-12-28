@@ -1,6 +1,6 @@
 # Contrato de la etapa 2
 
-La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de TypeScript se pueden generar desde ese archivo. El back lo implementa en los pasos 2 a 10 de la etapa 2 (ver `docs/plan-etapa-2.md`, que manda ante cualquier diferencia); hasta entonces `docs/openapi.json` sigue describiendo lo que hoy existe.
+La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de TypeScript se pueden generar desde ese archivo. Está implementado en el back (versión 0.18.0) y `docs/openapi.json` lo describe tal como responde la API. Los dos archivos coinciden.
 
 ## Convenciones
 - JSON en inglés y camelCase. Enums en minúscula (`maternal`, `rooms_2_to_4`, `morning`, `cuota`, `draft`).
@@ -25,6 +25,20 @@ La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de
 - Ajuste por inflación con vista previa.
 - Descuento por hermanos escalonado: `PUT /settings/siblings-discount`, con `fromChild`, `mode`, `value` y `base`. Su forma es provisoria hasta tener los valores del cliente.
 - Borrar una línea es `DELETE` con el motivo en el cuerpo, como indica el plan.
+
+## Cómo responde la liquidación
+- `POST /api/settlements` con `{"period":"2027-03"}` genera el borrador (201). Si el mes ya existe responde 409. Se liquida de febrero a diciembre; otro período es 400 (`invalid_period`).
+- Todas las acciones de edición devuelven la liquidación completa con sus totales, así que el front puede reemplazar el estado sin volver a pedirla.
+- Un mes publicado rechaza cualquier cambio con 409 y `code` `settlement_published` (el demo lo ignoraba en silencio).
+- `students_without_price` (409) trae en `errors` los alumnos que faltan resolver. El error de un alumno sin precio desaparece solo al cargar el precio; después "sumar altas" lo genera.
+- Códigos de las reglas, todos 422 salvo que se diga otra cosa: `reason_required`, `invalid_amount`, `schedule_outside_room_group`, `no_cuota_in_period`, `no_addons_in_february`, `addon_inactive`, `invalid_discount`, `student_not_in_settlement`, `discount_not_editable`, `invalid_sibling_step`; `line_not_found` es 404; `invalid_percentage` y `no_schedules_chosen` son 400.
+- Una bonificación o el descuento por hermanos es una línea `bonif` con monto negativo. Su monto se recalcula solo si cambian los montos del alumno. No se edita: se borra con motivo y se agrega otra.
+- El descuento por hermanos se agrega al generar el mes y al sumar altas, no en cada lectura.
+- Los adicionales de un mes son los del mes anterior (`consumptionMonth`); uno inactivo (`active: false`) no se puede marcar, pero sí desmarcar.
+
+## Cambios respecto de la primera propuesta del contrato
+- La bonificación (`POST .../students/{studentId}/discounts`) lleva `mode`, `value`, `base` y `reason`. El alumno va en la ruta; ya no hay `studentId` ni `label` en el cuerpo.
+- `GET /api/settings` incluye `siblingsDiscount`.
 
 ## Fuera de la etapa 2
 La cobranza (filas por familia con pagos y estados), la deuda arrastrada y las correcciones después de publicar son de la etapa 3. Esa pantalla del front sigue con datos de demostración.

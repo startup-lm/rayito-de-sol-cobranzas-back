@@ -46,7 +46,8 @@ public class SettingsRepository {
 			@NotNull @PositiveOrZero Long monthlyFee) {
 	}
 
-	public record Addon(UUID id, @NotBlank String name, @NotNull @PositiveOrZero Long monthlyPrice) {
+	public record Addon(UUID id, @NotBlank String name, @NotNull @PositiveOrZero Long monthlyPrice,
+			@NotNull Boolean active) {
 	}
 
 	public record Billing(@NotNull @Min(1) @Max(31) Integer dueDay, @NotNull @PositiveOrZero BigDecimal surchargePct,
@@ -96,9 +97,9 @@ public class SettingsRepository {
 							rs.getString(3), rs.getString(4), rs.getLong(5)))
 					.list();
 			List<Addon> addons = jdbc.sql(
-					"select id, nombre, precio_mensual from public.adicionales where jardin_id = ? order by nombre")
+					"select id, nombre, precio_mensual, activo from public.adicionales where jardin_id = ? order by nombre")
 					.param(school)
-					.query((rs, i) -> new Addon(rs.getObject(1, UUID.class), rs.getString(2), rs.getLong(3)))
+					.query((rs, i) -> new Addon(rs.getObject(1, UUID.class), rs.getString(2), rs.getLong(3), rs.getBoolean(4)))
 					.list();
 			return new Settings(billing, rooms, options, addons, enrollments(jdbc, school),
 					options.stream()
@@ -179,15 +180,15 @@ public class SettingsRepository {
 
 	public UUID createAddon(Addon addon) {
 		return transaction.executeAsAdmin((member, jdbc) -> jdbc
-				.sql("insert into public.adicionales (jardin_id, nombre, precio_mensual) values (?, ?, ?) returning id")
-				.params(member.schoolId(), addon.name(), addon.monthlyPrice())
+				.sql("insert into public.adicionales (jardin_id, nombre, precio_mensual, activo) values (?, ?, ?, ?) returning id")
+				.params(member.schoolId(), addon.name(), addon.monthlyPrice(), addon.active())
 				.query(UUID.class).single());
 	}
 
 	public void updateAddon(UUID id, Addon addon) {
 		transaction.executeAsAdmin((member, jdbc) -> found(jdbc
-				.sql("update public.adicionales set nombre = ?, precio_mensual = ? where jardin_id = ? and id = ?")
-				.params(addon.name(), addon.monthlyPrice(), member.schoolId(), id)
+				.sql("update public.adicionales set nombre = ?, precio_mensual = ?, activo = ? where jardin_id = ? and id = ?")
+				.params(addon.name(), addon.monthlyPrice(), addon.active(), member.schoolId(), id)
 				.update()));
 	}
 
