@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.17.0
+
+- Bonificaciones por alumno en el borrador (porcentaje o monto fijo, sobre la cuota o el total) con `applyDiscounts`; se recalculan cada vez que cambian los montos del alumno, incluso con el ajuste por inflación. No se editan: se borran con motivo y se agrega otra.
+- Descuento por hermanos escalonado: orden por fecha de nacimiento del mayor al menor entre los activos del mes; cada hijo recibe el escalón más alto que le corresponde (el cuarto, el del tercero). Idempotente y no revive descuentos borrados.
+- Reglas provisorias, a confirmar con el cliente. Pendiente en el paso 9: una columna para distinguir el descuento por hermanos de una bonificación manual en `lineas_liquidacion`.
+
 ## 0.16.0
 
 - Dominio del ajuste por inflación (`Adjustment`): vista previa y aplicación por jornada, con porcentaje mayor que 0 y hasta 100 y hasta 2 decimales.

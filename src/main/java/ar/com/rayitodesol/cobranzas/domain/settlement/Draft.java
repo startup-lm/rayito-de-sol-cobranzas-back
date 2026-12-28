@@ -1,6 +1,14 @@
 package ar.com.rayitodesol.cobranzas.domain.settlement;
 
 import ar.com.rayitodesol.cobranzas.domain.fee.ChargeKind;
+import ar.com.rayitodesol.cobranzas.domain.fee.ChargeLine;
+import ar.com.rayitodesol.cobranzas.domain.fee.DiscountLine;
+import ar.com.rayitodesol.cobranzas.domain.fee.FeeLine;
+import ar.com.rayitodesol.cobranzas.domain.fee.Fees;
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,8 +52,37 @@ public record Draft(YearMonth period, boolean published, List<DraftLine> lines, 
 		return reason.strip();
 	}
 
+	/** Cambia las líneas y recalcula las bonificaciones, que dependen de los montos del alumno. */
 	Draft withLines(List<DraftLine> newLines) {
-		return new Draft(period, published, newLines, errors, deletedLines);
+		return new Draft(period, published, withDiscountsRecalculated(newLines), errors, deletedLines);
+	}
+
+	private static List<DraftLine> withDiscountsRecalculated(List<DraftLine> all) {
+		Map<String, List<Integer>> byStudent = new LinkedHashMap<>();
+		for (int i = 0; i < all.size(); i++) {
+			byStudent.computeIfAbsent(all.get(i).studentId(), k -> new ArrayList<>()).add(i);
+		}
+		List<DraftLine> result = new ArrayList<>(all);
+		for (List<Integer> indexes : byStudent.values()) {
+			if (indexes.stream().noneMatch(i -> all.get(i).kind() == ChargeKind.BONIF)) {
+				continue;
+			}
+			List<FeeLine> fee = indexes.stream().map(i -> toFeeLine(all.get(i))).toList();
+			List<FeeLine> computed = Fees.applyDiscounts(fee);
+			for (int k = 0; k < indexes.size(); k++) {
+				DraftLine line = all.get(indexes.get(k));
+				if (line.kind() == ChargeKind.BONIF) {
+					result.set(indexes.get(k), line.withAmount(computed.get(k).amount()));
+				}
+			}
+		}
+		return result;
+	}
+
+	private static FeeLine toFeeLine(DraftLine l) {
+		return l.kind() == ChargeKind.BONIF
+				? new DiscountLine(l.label(), l.discountMode(), l.discountValue(), l.discountBase(), 0)
+				: new ChargeLine(l.kind(), l.label(), l.amount());
 	}
 
 	private DraftLine line(String lineId) {
@@ -61,6 +98,10 @@ public record Draft(YearMonth period, boolean published, List<DraftLine> lines, 
 		}
 		String stripped = requireReason(reason);
 		DraftLine target = line(lineId);
+		if (target.kind() == ChargeKind.BONIF) {
+			throw new SettlementRuleException("discount_not_editable",
+					"Una bonificación no se edita: se borra y se agrega otra");
+		}
 		return withLines(lines.stream().map(l -> l == target ? l.withAmount(amount, stripped) : l).toList());
 	}
 
@@ -71,7 +112,8 @@ public record Draft(YearMonth period, boolean published, List<DraftLine> lines, 
 		DraftLine target = line(lineId);
 		List<DeletedLine> deleted = new ArrayList<>(deletedLines);
 		deleted.add(new DeletedLine(target, stripped));
-		return new Draft(period, published, lines.stream().filter(l -> l != target).toList(), errors, deleted);
+		return new Draft(period, published, lines, errors, deleted)
+				.withLines(lines.stream().filter(l -> l != target).toList());
 	}
 
 	/** Cambia la jornada del alumno, solo dentro del grupo de su sala. */
@@ -141,6 +183,71 @@ public record Draft(YearMonth period, boolean published, List<DraftLine> lines, 
 		List<SettlementError> nextErrors = new ArrayList<>(errors);
 		nextErrors.addAll(generated.errors());
 		return new Draft(period, published, nextLines, nextErrors, deletedLines);
+	}
+
+	/** Agrega una bonificación a un alumno que ya tiene líneas en el mes. El monto lo calcula {@code applyDiscounts}. */
+	public Draft addDiscount(String studentId, String familyId, DiscountLine.Mode mode, BigDecimal value,
+			DiscountLine.Base base, String reason, Supplier<String> ids) {
+		requireDraft();
+		String stripped = requireReason(reason);
+		boolean valid = mode != null && base != null && value != null && value.signum() > 0
+				&& value.stripTrailingZeros().scale() <= 2
+				&& (mode != DiscountLine.Mode.PCT || value.compareTo(BigDecimal.valueOf(100)) <= 0);
+		if (!valid) {
+			throw new SettlementRuleException("invalid_discount", "Valor de bonificación inválido");
+		}
+		if (lines.stream().noneMatch(l -> l.studentId().equals(studentId))) {
+			throw new SettlementRuleException("student_not_in_settlement", "El alumno no tiene líneas en este mes");
+		}
+		List<DraftLine> next = new ArrayList<>(lines);
+		next.add(discountLine(ids.get(), studentId, familyId, "Bonificación", mode, value, base, stripped, false));
+		return withLines(next);
+	}
+
+	private static DraftLine discountLine(String id, String studentId, String familyId, String label,
+			DiscountLine.Mode mode, BigDecimal value, DiscountLine.Base base, String reason, boolean sibling) {
+		return new DraftLine(id, studentId, familyId, ChargeKind.BONIF, label, 0, null, null, null, null, null,
+				false, reason, mode, value, base, sibling);
+	}
+
+	/**
+	 * Descuento por hermanos. Dentro de cada familia se ordena por fecha de nacimiento, del mayor al menor, a los
+	 * alumnos activos del mes; cada hijo desde el segundo recibe el escalón más alto cuyo {@code fromChild} no
+	 * supera su posición. Sin escalones no hay descuento. Es idempotente y no revive descuentos borrados: se
+	 * agrega solo a quien tiene líneas y no tiene rastro de un descuento por hermanos.
+	 */
+	public Draft addSiblingDiscounts(List<SiblingInput> siblings, List<SiblingDiscountStep> steps,
+			Supplier<String> ids) {
+		requireDraft();
+		if (steps.isEmpty()) {
+			return this;
+		}
+		Map<String, List<SiblingInput>> byFamily = new LinkedHashMap<>();
+		for (SiblingInput s : siblings) {
+			if (SettlementGenerator.isActiveIn(s.student(), period)) {
+				byFamily.computeIfAbsent(s.student().familyId(), k -> new ArrayList<>()).add(s);
+			}
+		}
+		List<DraftLine> next = new ArrayList<>(lines);
+		for (List<SiblingInput> family : byFamily.values()) {
+			family.sort(Comparator.comparing(SiblingInput::birthDate).thenComparing(s -> s.student().id()));
+			for (int i = 1; i < family.size(); i++) {
+				int rank = i + 1;
+				StudentInput student = family.get(i).student();
+				SiblingDiscountStep step = steps.stream().filter(st -> st.fromChild() <= rank)
+						.max(Comparator.comparingInt(SiblingDiscountStep::fromChild)).orElse(null);
+				boolean hasLines = lines.stream().anyMatch(l -> l.studentId().equals(student.id()));
+				boolean hasTrace = lines.stream().anyMatch(l -> l.studentId().equals(student.id()) && l.siblingDiscount())
+						|| deletedLines.stream().anyMatch(d -> d.line().studentId().equals(student.id())
+								&& d.line().siblingDiscount());
+				if (step != null && hasLines && !hasTrace) {
+					next.add(discountLine(ids.get(), student.id(), student.familyId(),
+							"Descuento por hermanos (hijo " + rank + ")", step.mode(), step.value(), step.base(), null,
+							true));
+				}
+			}
+		}
+		return next.size() == lines.size() ? this : withLines(next);
 	}
 
 	/** Publica el borrador. No se publica con alumnos sin precio; una vez publicada ya no cambia. */
