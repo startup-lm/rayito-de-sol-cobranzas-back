@@ -70,9 +70,11 @@ public class SettingsRepository {
 	}
 
 	private final UserTransaction transaction;
+	private final SettlementRepository settlements;
 
-	public SettingsRepository(UserTransaction transaction) {
+	public SettingsRepository(UserTransaction transaction, SettlementRepository settlements) {
 		this.transaction = transaction;
+		this.settlements = settlements;
 	}
 
 	public Settings get() {
@@ -214,6 +216,7 @@ public class SettingsRepository {
 	public void saveEnrollment(int schoolYear, Enrollment enrollment) {
 		transaction.executeAsAdmin((member, jdbc) -> {
 			UUID school = member.schoolId();
+			settlements.assertPublishedInstallmentsStay(jdbc, school, schoolYear, enrollment.months());
 			List<UUID> options = enrollment.fees().stream().map(EnrollmentFee::scheduleOptionId).toList();
 			jdbc.sql("select jornada_id from public.matriculas where jardin_id = ? and ciclo_lectivo = ?")
 					.params(school, schoolYear).query(UUID.class).list().stream()
@@ -239,6 +242,7 @@ public class SettingsRepository {
 						on conflict do nothing""")
 						.params(school, schoolYear, Date.valueOf(month)).update();
 			}
+			settlements.resyncEnrollment(jdbc, school, schoolYear);
 			return null;
 		});
 	}

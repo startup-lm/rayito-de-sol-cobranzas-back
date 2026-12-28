@@ -61,10 +61,13 @@ public class FamilyRepository {
 	public record Contact(UUID id, String firstName, String lastName, String email, String phone) {
 	}
 
-	/** {@code enrollmentsPaid} se completa cuando existe la matrícula pagada. */
+	/** Ciclo lectivo con la matrícula pagada en un solo pago. */
+	public record EnrollmentPaid(int schoolYear, LocalDate paidOn) {
+	}
+
 	public record Student(UUID id, String firstName, String lastName, LocalDate birthDate, UUID roomId,
 			UUID scheduleOptionId, Shift shift, LocalDate enrolledFrom, LocalDate withdrawnFrom,
-			List<Object> enrollmentsPaid) {
+			List<EnrollmentPaid> enrollmentsPaid) {
 	}
 
 	public record BillingProfile(UUID id, DocumentType documentType, String documentNumber, String legalName,
@@ -126,7 +129,17 @@ public class FamilyRepository {
 						rs.getObject(4, LocalDate.class), rs.getObject(5, UUID.class), rs.getObject(6, UUID.class),
 						rs.getString(7).equals("manana") ? Shift.MORNING : Shift.AFTERNOON,
 						rs.getObject(8, LocalDate.class), rs.getObject(9, LocalDate.class), List.of()))
-				.list();
+				.list().stream().map(student -> new Student(student.id(), student.firstName(), student.lastName(),
+						student.birthDate(), student.roomId(), student.scheduleOptionId(), student.shift(),
+						student.enrolledFrom(), student.withdrawnFrom(), enrollmentsPaid(jdbc, student.id())))
+				.toList();
+	}
+
+	private List<EnrollmentPaid> enrollmentsPaid(JdbcClient jdbc, UUID student) {
+		return jdbc.sql("""
+				select ciclo_lectivo, pagada_el from public.matriculas_pagadas
+				where alumno_id = ? order by ciclo_lectivo""").param(student)
+				.query((rs, i) -> new EnrollmentPaid(rs.getInt(1), rs.getObject(2, LocalDate.class))).list();
 	}
 
 	private List<BillingProfile> profiles(JdbcClient jdbc, UUID family) {

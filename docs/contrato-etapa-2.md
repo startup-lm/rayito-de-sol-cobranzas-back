@@ -1,6 +1,6 @@
 # Contrato de la etapa 2
 
-La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de TypeScript se pueden generar desde ese archivo. Está implementado en el back (versión 0.18.0) y `docs/openapi.json` lo describe tal como responde la API. Los dos archivos coinciden.
+La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de TypeScript se pueden generar desde ese archivo. Está implementado en el back (versión 0.18.1) y `docs/openapi.json` lo describe tal como responde la API. Los dos archivos coinciden.
 
 ## Convenciones
 - JSON en inglés y camelCase. Enums en minúscula (`maternal`, `rooms_2_to_4`, `morning`, `cuota`, `draft`).
@@ -35,6 +35,11 @@ La especificación es [openapi-etapa-2.yaml](openapi-etapa-2.yaml). Los tipos de
 - Una bonificación o el descuento por hermanos es una línea `bonif` con monto negativo. Su monto se recalcula solo si cambian los montos del alumno. No se edita: se borra con motivo y se agrega otra.
 - El descuento por hermanos se agrega al generar el mes y al sumar altas, no en cada lectura.
 - Los adicionales de un mes son los del mes anterior (`consumptionMonth`); uno inactivo (`active: false`) no se puede marcar, pero sí desmarcar.
+
+## Matrícula
+- `PUT /api/enrollments/{schoolYear}` recalcula los borradores: lo que falta cobrar se reparte entre los meses sin publicar. Quitar un mes con cuota publicada es 409 (`published_enrollment_month`).
+- `GET /api/students/{id}/pending-enrollment` devuelve 0 si el ciclo está pagado en un solo pago, y los alumnos traen `enrollmentsPaid` con `schoolYear` y `paidOn`.
+- Un mes publicado devuelve siempre `errors` vacío y `missingStudentCount` en 0.
 
 ## Cambios respecto de la primera propuesta del contrato
 - La bonificación (`POST .../students/{studentId}/discounts`) lleva `mode`, `value`, `base` y `reason`. El alumno va en la ruta; ya no hay `studentId` ni `label` en el cuerpo.

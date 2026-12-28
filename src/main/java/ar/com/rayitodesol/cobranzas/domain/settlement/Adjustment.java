@@ -85,8 +85,11 @@ public final class Adjustment {
 			if (line.kind() == ChargeKind.MATRICULA && line.enrollmentYear() != null
 					&& line.enrollmentYear() == adjusted.enrollmentSchoolYear() && line.installment() != null
 					&& line.installments() != null) {
-				return line.withAmount(SettlementGenerator.enrollmentInstallment(option.enrollmentFee(),
-						line.installment(), line.installments()));
+				StudentInput student = students.get(line.studentId());
+				Long amount = student == null ? null : SettlementGenerator.enrollmentInstallmentFor(
+						option.enrollmentFee(), student, draft.period(), adjusted.enrollmentMonths());
+				return line.withAmount(amount != null ? amount : SettlementGenerator
+						.enrollmentInstallment(option.enrollmentFee(), line.installment(), line.installments()));
 			}
 			return line;
 		}).toList());

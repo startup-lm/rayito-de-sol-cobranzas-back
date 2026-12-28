@@ -151,10 +151,15 @@ paths:
       tags: [Configuración]
       operationId: saveEnrollment
       summary: Montos y meses de la matrícula de un ciclo lectivo
+      description: |
+        Al guardar se recalculan las cuotas de matrícula de los borradores sin editar: lo que falta cobrar (el valor
+        menos lo ya publicado) se reparte entre los meses sin publicar. No se puede quitar un mes que ya tiene una
+        cuota publicada: responde 409 con `code` `published_enrollment_month`.
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Enrollment" } } } }
       responses:
         "204": { description: Guardado }
         "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /api/families:
     get:
       tags: [Familias]

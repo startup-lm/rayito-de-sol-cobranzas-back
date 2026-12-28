@@ -22,7 +22,7 @@ public class ApiErrors {
 	@ExceptionHandler(SettlementRuleException.class)
 	ProblemDetail rule(SettlementRuleException e) {
 		HttpStatus status = switch (e.code()) {
-			case "settlement_published", "students_without_price" -> HttpStatus.CONFLICT;
+			case "settlement_published", "students_without_price", "published_enrollment_month" -> HttpStatus.CONFLICT;
 			case "line_not_found" -> HttpStatus.NOT_FOUND;
 			case "invalid_percentage", "no_schedules_chosen", "invalid_period" -> HttpStatus.BAD_REQUEST;
 			default -> HttpStatus.UNPROCESSABLE_CONTENT;

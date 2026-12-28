@@ -273,9 +273,11 @@ class SettlementApiTest extends ApiTest {
 				.andExpect(status().isBadRequest());
 		call(admin, POST, "/api/adjustments", body).andExpect(status().isNoContent());
 
-		// Marzo: cuota 1.100.000 + materiales 100.000. Agosto: cuota + matrícula 275.000.
+		// Marzo: cuota 1.100.000 + materiales 100.000.
 		assertEquals(1_200_000, read("/api/settlements/2027-03").get("totals").get("total").asLong());
-		assertEquals(1_375_000, read("/api/settlements/2027-08").get("totals").get("total").asLong());
+		// Agosto: cuota 1.100.000 + lo que falta de la matrícula nueva (1.100.000 - 250.000 ya publicados en
+		// septiembre) repartido entre agosto, octubre y noviembre: 850.000 / 3 = 283.300.
+		assertEquals(1_383_300, read("/api/settlements/2027-08").get("totals").get("total").asLong());
 		// Lo publicado no cambia.
 		assertEquals(published.get("totals").get("total").asLong(),
 				read("/api/settlements/2027-09").get("totals").get("total").asLong());
@@ -323,5 +325,119 @@ class SettlementApiTest extends ApiTest {
 				{"amount":1,"reason":"x"}""").andExpect(status().isNotFound());
 		assertEquals(0, call(otherAdmin, GET, "/api/settlements?year=2027", null).andReturn().getResponse()
 				.getContentAsString().split("\"draft\"", -1).length - 1);
+	}
+
+	// --- Correcciones de la revisión de v0.18.0 ---
+
+	private long enrollmentOf(String period) throws Exception {
+		long sum = 0;
+		for (JsonNode line : read("/api/settlements/" + period).get("lines")) {
+			if (line.get("kind").asString().equals("matricula")) {
+				sum += line.get("amount").asLong();
+			}
+		}
+		return sum;
+	}
+
+	private void saveMonths(String months) throws Exception {
+		call(admin, PUT, "/api/enrollments/2028", """
+				{"schoolYear":2028,"fees":[{"scheduleOptionId":"%s","amount":1000000},
+				 {"scheduleOptionId":"%s","amount":800000}],"months":[%s]}""".formatted(option, otherOption, months))
+				.andExpect(status().isNoContent());
+	}
+
+	@Test
+	void changingTheEnrollmentMonthsKeepsTheTotalAfterOneInstallmentWasPublished() throws Exception {
+		for (String month : new String[] { "2027-08", "2027-09", "2027-10", "2027-11" }) {
+			generate(month);
+		}
+		call(admin, POST, "/api/settlements/2027-08/publish", null).andExpect(status().isOk());
+		assertEquals(250_000, enrollmentOf("2027-08"));
+
+		saveMonths("\"2027-08-01\",\"2027-09-01\",\"2027-10-01\"");
+
+		assertEquals(375_000, enrollmentOf("2027-09"));
+		assertEquals(375_000, enrollmentOf("2027-10"));
+		assertEquals(0, enrollmentOf("2027-11"));
+		assertEquals(1_000_000, enrollmentOf("2027-08") + enrollmentOf("2027-09") + enrollmentOf("2027-10"));
+		assertEquals(250_000, enrollmentOf("2027-08"));
+		JsonNode sep = read("/api/settlements/2027-09");
+		for (JsonNode line : sep.get("lines")) {
+			if (line.get("kind").asString().equals("matricula")) {
+				assertEquals("Matrícula 2028 (cuota 2 de 3)", line.get("label").asString());
+			}
+		}
+	}
+
+	@Test
+	void aMonthGeneratedAfterTheChangeUsesWhatIsLeft() throws Exception {
+		generate("2027-08");
+		call(admin, POST, "/api/settlements/2027-08/publish", null).andExpect(status().isOk());
+		saveMonths("\"2027-08-01\",\"2027-09-01\",\"2027-10-01\"");
+		generate("2027-09");
+		generate("2027-10");
+		assertEquals(375_000, enrollmentOf("2027-09"));
+		assertEquals(375_000, enrollmentOf("2027-10"));
+	}
+
+	@Test
+	void aPublishedEnrollmentMonthCannotBeRemoved() throws Exception {
+		generate("2027-08");
+		call(admin, POST, "/api/settlements/2027-08/publish", null).andExpect(status().isOk());
+		call(admin, PUT, "/api/enrollments/2028", """
+				{"schoolYear":2028,"fees":[{"scheduleOptionId":"%s","amount":1000000}],
+				 "months":["2027-09-01","2027-10-01"]}""".formatted(option)).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("published_enrollment_month"));
+		call(admin, GET, "/api/settings", null)
+				.andExpect(jsonPath("$.enrollments[0].months.length()").value(4));
+	}
+
+	@Test
+	void theEnrollmentPaidInFullShowsInTheFamilyAndLeavesNothingPending() throws Exception {
+		call(admin, POST, "/api/students/" + student + "/enrollment-paid", """
+				{"schoolYear":2028,"paidOn":"2027-07-01"}""").andExpect(status().isNoContent());
+		call(admin, GET, "/api/families/" + family, null).andExpect(status().isOk())
+				.andExpect(jsonPath("$.students[0].enrollmentsPaid[0].schoolYear").value(2028))
+				.andExpect(jsonPath("$.students[0].enrollmentsPaid[0].paidOn").value("2027-07-01"));
+		call(admin, GET, "/api/students/" + student + "/pending-enrollment?schoolYear=2028", null)
+				.andExpect(jsonPath("$.amount").value(0));
+		call(admin, GET, "/api/students/" + student + "/pending-enrollment?schoolYear=2027", null)
+				.andExpect(jsonPath("$.amount").value(0));
+	}
+
+	@Test
+	void aStudentWhoChangedRoomGroupCanStillHaveTheDraftLinesEditedDeletedAndAdjusted() throws Exception {
+		JsonNode march = generate("2027-03");
+		UUID maternalRoom = create("/api/rooms", """
+				{"name":"Sala maternal","roomGroup":"maternal"}""");
+		UUID maternal = create("/api/schedule-options", """
+				{"roomGroup":"maternal","name":"Maternal","hours":"8 a 12","monthlyFee":500000}""");
+		call(admin, PUT, "/api/students/" + student, """
+				{"firstName":"Alumno","lastName":"Inventado","birthDate":"2024-05-10","roomId":"%s",
+				 "scheduleOptionId":"%s","shift":"morning","enrolledFrom":"2027-02-01"}"""
+				.formatted(maternalRoom, maternal)).andExpect(status().isNoContent());
+
+		call(admin, PUT, "/api/settlements/2027-03/lines/" + lineId(march, "cuota"), """
+				{"amount":900000,"reason":"Beca"}""").andExpect(status().isOk());
+		call(admin, POST, "/api/adjustments", "{\"scheduleOptionIds\":[\"" + option + "\"],\"pct\":10}")
+				.andExpect(status().isNoContent());
+		call(admin, DELETE, "/api/settlements/2027-03/lines/" + lineId(march, "materiales"),
+				"{\"reason\":\"Ya los trajo\"}").andExpect(status().isOk());
+		// Para elegir una jornada nueva en el mes, la del grupo actual.
+		call(admin, PUT, "/api/settlements/2027-03/students/" + student + "/schedule", """
+				{"scheduleOptionId":"%s","reason":"Cambio de sala"}""".formatted(maternal)).andExpect(status().isOk());
+	}
+
+	@Test
+	void aPublishedMonthDoesNotReportStudentsAddedAfterPublishing() throws Exception {
+		generate("2027-03");
+		call(admin, POST, "/api/settlements/2027-03/publish", null).andExpect(status().isOk());
+		UUID noPrice = create("/api/schedule-options", """
+				{"roomGroup":"rooms_2_to_4","name":"Sin precio","hours":"8 a 12","monthlyFee":0}""");
+		addStudent(family, "2023-01-01", noPrice);
+		addStudent(family, "2022-01-01", option);
+		call(admin, GET, "/api/settlements/2027-03", null).andExpect(status().isOk())
+				.andExpect(jsonPath("$.errors.length()").value(0))
+				.andExpect(jsonPath("$.totals.missingStudentCount").value(0));
 	}
 }
