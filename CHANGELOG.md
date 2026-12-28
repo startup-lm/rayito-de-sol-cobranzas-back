@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.12.0
+
+- Esquema de la liquidación: `liquidaciones`, `lineas_liquidacion`, `matriculas_pagadas` y `descuentos_hermanos`, con reglas de acceso por fila (solo administración).
+- Un trigger bloquea cambios en las líneas de una liquidación publicada, incluso con `service_role`; la liquidación publicada no se modifica ni se borra, y no se puede vaciar la tabla.
+- `adicionales.activo`; se elimina `alumnos_adicionales`.
+- Desvío del plan: la unicidad "una línea por alumno, tipo y adicional" no aplica a las bonificaciones, para admitir varias por alumno.
+- Tests de integración del esquema: restricciones, bloqueo y aislamiento entre jardines.
+
 ## 0.11.0
 
 - Familias con apellido, contactos de 1 a n y alumnos con apellido y fecha de nacimiento (migración, endpoints, seed y tests).
