@@ -43,6 +43,25 @@ public class FamilyController {
 		families.update(id, data);
 	}
 
+	@PostMapping("/families/{familyId}/contacts")
+	@ResponseStatus(HttpStatus.CREATED)
+	public Created createContact(@PathVariable UUID familyId, @Valid @RequestBody ContactData data) {
+		return new Created(families.createContact(familyId, data));
+	}
+
+	@PutMapping("/families/{familyId}/contacts/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void updateContact(@PathVariable UUID familyId, @PathVariable UUID id,
+			@Valid @RequestBody ContactData data) {
+		families.updateContact(familyId, id, data);
+	}
+
+	@DeleteMapping("/families/{familyId}/contacts/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void deleteContact(@PathVariable UUID familyId, @PathVariable UUID id) {
+		families.deleteContact(familyId, id);
+	}
+
 	@PostMapping("/families/{familyId}/students")
 	@ResponseStatus(HttpStatus.CREATED)
 	public Created createStudent(@PathVariable UUID familyId, @Valid @RequestBody StudentData data) {

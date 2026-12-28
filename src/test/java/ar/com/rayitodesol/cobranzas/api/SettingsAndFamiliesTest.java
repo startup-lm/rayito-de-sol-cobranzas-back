@@ -12,7 +12,7 @@ class SettingsAndFamiliesTest extends ApiTest {
 
 	private UUID room() throws Exception {
 		return create("/api/rooms", """
-				{"name":"Sala inventada","roomGroup":"MATERNAL"}""");
+				{"name":"Sala inventada","roomGroup":"maternal"}""");
 	}
 
 	private UUID option(String group) throws Exception {
@@ -21,19 +21,26 @@ class SettingsAndFamiliesTest extends ApiTest {
 	}
 
 	private UUID family() throws Exception {
-		return create("/api/families", """
-				{"name":"Familia Inventada","emails":["a-%s@example.com"]}""".formatted(UUID.randomUUID()));
+		UUID family = create("/api/families", """
+				{"surname":"Inventada","familyNumber":null}""");
+		create("/api/families/" + family + "/contacts", contact("a-" + UUID.randomUUID() + "@example.com"));
+		return family;
 	}
 
-	private String student(UUID room, UUID option, String addons) {
+	private static String contact(String email) {
 		return """
-				{"name":"Alumno Inventado","roomId":"%s","scheduleOptionId":"%s","shift":"MORNING",
-				 "enrolledFrom":"2027-02-01","addonIds":[%s]}""".formatted(room, option, addons);
+				{"firstName":"Contacto","lastName":"Inventado","email":"%s"}""".formatted(email);
+	}
+
+	private String student(UUID room, UUID option) {
+		return """
+				{"firstName":"Alumno","lastName":"Inventado","birthDate":"2024-05-10","roomId":"%s",
+				 "scheduleOptionId":"%s","shift":"morning","enrolledFrom":"2027-02-01"}""".formatted(room, option);
 	}
 
 	@Test
 	void savesAndReadsSettings() throws Exception {
-		UUID option = option("MATERNAL");
+		UUID option = option("maternal");
 		call(admin, PUT, "/api/settings/billing", """
 				{"dueDay":10,"surchargePct":3.5,"surchargeFixed":0,"materialsAmount":500}""")
 				.andExpect(status().isNoContent());
@@ -53,32 +60,54 @@ class SettingsAndFamiliesTest extends ApiTest {
 	@Test
 	void managesFamilyWithStudent() throws Exception {
 		UUID room = room();
-		UUID option = option("MATERNAL");
-		UUID addon = create("/api/addons", """
-				{"name":"Comedor","monthlyPrice":100}""");
+		UUID option = option("maternal");
 		UUID family = family();
-		UUID id = create("/api/families/" + family + "/students", student(room, option, "\"" + addon + "\""));
-		call(admin, PUT, "/api/students/" + id, student(room, option, "")).andExpect(status().isNoContent());
+		UUID id = create("/api/families/" + family + "/students", student(room, option));
+		call(admin, PUT, "/api/students/" + id, student(room, option).replace("2024-05-10", "2023-01-02"))
+				.andExpect(status().isNoContent());
 
 		call(admin, GET, "/api/families/" + family, null).andExpect(status().isOk())
-				.andExpect(jsonPath("$.students[0].name").value("Alumno Inventado"))
-				.andExpect(jsonPath("$.students[0].addonIds").isEmpty());
+				.andExpect(jsonPath("$.surname").value("Inventada"))
+				.andExpect(jsonPath("$.students[0].firstName").value("Alumno"))
+				.andExpect(jsonPath("$.students[0].birthDate").value("2023-01-02"))
+				.andExpect(jsonPath("$.students[0].shift").value("morning"))
+				.andExpect(jsonPath("$.contacts[0].lastName").value("Inventado"));
 	}
 
 	@Test
 	void rejectsScheduleOfAnotherRoomGroup() throws Exception {
-		call(admin, POST, "/api/families/" + family() + "/students", student(room(), option("ROOMS_2_TO_4"), ""))
+		call(admin, POST, "/api/families/" + family() + "/students", student(room(), option("rooms_2_to_4")))
 				.andExpect(status().isUnprocessableContent());
 	}
 
 	@Test
-	void rejectsInvalidCuitAndThirdEmail() throws Exception {
-		call(admin, POST, "/api/families/" + family() + "/billing-profiles", """
-				{"documentType":"CUIT","documentNumber":"20000000002","legalName":"X","vatCondition":"X"}""")
+	void familyAcceptsManyContactsButKeepsOne() throws Exception {
+		UUID family = family();
+		UUID second = create("/api/families/" + family + "/contacts", contact("segundo@example.com"));
+		create("/api/families/" + family + "/contacts", contact("tercero@example.com"));
+		call(admin, GET, "/api/families/" + family, null).andExpect(jsonPath("$.contacts.length()").value(3));
+
+		call(admin, POST, "/api/families/" + family + "/contacts", contact("segundo@example.com"))
+				.andExpect(status().isConflict());
+		call(admin, PUT, "/api/families/" + family + "/contacts/" + second, contact("otro@example.com"))
+				.andExpect(status().isNoContent());
+
+		var contacts = json.readTree(call(admin, GET, "/api/families/" + family, null).andReturn().getResponse()
+				.getContentAsString()).get("contacts");
+		for (int i = 0; i < contacts.size() - 1; i++) {
+			call(admin, DELETE, "/api/families/" + family + "/contacts/" + contacts.get(i).get("id").asString(), null)
+					.andExpect(status().isNoContent());
+		}
+		call(admin, DELETE, "/api/families/" + family + "/contacts/"
+				+ contacts.get(contacts.size() - 1).get("id").asString(), null)
 				.andExpect(status().isUnprocessableContent());
-		call(admin, POST, "/api/families", """
-				{"name":"X","emails":["a@example.com","b@example.com","c@example.com"]}""")
-				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void rejectsInvalidCuit() throws Exception {
+		call(admin, POST, "/api/families/" + family() + "/billing-profiles", """
+				{"documentType":"cuit","documentNumber":"20000000002","legalName":"X","vatCondition":"X"}""")
+				.andExpect(status().isUnprocessableContent());
 	}
 
 	@Test
@@ -93,6 +122,6 @@ class SettingsAndFamiliesTest extends ApiTest {
 		call(user, GET, "/api/families", null).andExpect(jsonPath("$.length()").value(1));
 		call(user, GET, "/api/families/" + other, null).andExpect(status().isNotFound());
 		call(user, POST, "/api/families", """
-				{"name":"X","emails":[]}""").andExpect(status().isForbidden());
+				{"surname":"X"}""").andExpect(status().isForbidden());
 	}
 }
