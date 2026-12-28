@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.15.0
+
+- Dominio de publicar: no se publica con alumnos sin precio y una publicada no se vuelve a publicar ni a cambiar.
+- Matrícula pendiente de un alumno (valor menos lo ya publicado) y baja de las cuotas de matrícula de los borradores cuando se paga en un solo pago.
+- Tests portados de `publishSettlement`, `pendingEnrollmentAmount` y matrícula en un solo pago del front.
+
 ## 0.14.0
 
 - Dominio de la edición del borrador (`Draft`): editar y borrar líneas con motivo obligatorio, cambio de jornada dentro del grupo de sala, adicionales a mes vencido y "sumar altas nuevas" sin revivir líneas borradas.

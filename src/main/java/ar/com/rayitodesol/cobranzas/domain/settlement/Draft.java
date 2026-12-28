@@ -143,6 +143,26 @@ public record Draft(YearMonth period, boolean published, List<DraftLine> lines, 
 		return new Draft(period, published, nextLines, nextErrors, deletedLines);
 	}
 
+	/** Publica el borrador. No se publica con alumnos sin precio; una vez publicada ya no cambia. */
+	public Draft publish() {
+		requireDraft();
+		if (!errors.isEmpty()) {
+			throw new SettlementRuleException("students_without_price", "Hay alumnos sin precio");
+		}
+		return new Draft(period, true, lines, errors, deletedLines);
+	}
+
+	/**
+	 * Quita las cuotas de matrícula del ciclo de un alumno que la pagó en un solo pago. No es una corrección, así
+	 * que no queda en las líneas borradas. Una liquidación publicada no se toca: se rechaza.
+	 */
+	public Draft withoutEnrollment(String studentId, int schoolYear) {
+		requireDraft();
+		return withLines(lines.stream().filter(l -> !(l.studentId().equals(studentId)
+				&& l.kind() == ChargeKind.MATRICULA && l.enrollmentYear() != null && l.enrollmentYear() == schoolYear))
+				.toList());
+	}
+
 	/** Alumnos con al menos una línea editada o borrada. */
 	public long editedStudentCount() {
 		return java.util.stream.Stream.concat(lines.stream().filter(DraftLine::edited).map(DraftLine::studentId),
