@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.sql.Date;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.YearMonth;
 import java.util.*;
 import java.util.function.Function;
@@ -34,6 +35,9 @@ public class SettlementRepository {
 	public record PendingEnrollment(int schoolYear, long amount) {
 	}
 
+	/** Todas las fechas del negocio son de Argentina, sea cual sea la zona del servidor. */
+	static final ZoneId ZONE = ZoneId.of("America/Argentina/Buenos_Aires");
+
 	private static final String MATERNAL = "Ciclo maternal";
 	private static final String ROOMS = "Salas de 2, 3 y 4 años";
 
@@ -46,6 +50,11 @@ public class SettlementRepository {
 
 	public SettlementRepository(UserTransaction transaction) {
 		this.transaction = transaction;
+	}
+
+	/** Fecha de un instante en Argentina: a las 22:00 del 31 ya es el 1 en UTC, pero el día del negocio es el 31. */
+	static LocalDate argentinaDate(OffsetDateTime instant) {
+		return instant == null ? null : instant.atZoneSameInstant(ZONE).toLocalDate();
 	}
 
 	private static Supplier<String> ids() {
@@ -93,12 +102,27 @@ public class SettlementRepository {
 		jdbc.sql("select alumno_id, ciclo_lectivo from public.matriculas_pagadas where jardin_id = ?").param(school)
 				.query((rs, i) -> Map.entry(rs.getString(1), rs.getInt(2))).list()
 				.forEach(e -> paid.computeIfAbsent(e.getKey(), k -> new HashSet<>()).add(e.getValue()));
+		// Lo que ya está en meses publicados de la matrícula de este ciclo, por alumno.
+		Map<String, Long> billed = new HashMap<>();
+		Map<String, Set<YearMonth>> publishedMonths = new HashMap<>();
+		jdbc.sql("""
+				select x.alumno_id, l.periodo, sum(x.monto) from public.lineas_liquidacion x
+				join public.liquidaciones l on l.id = x.liquidacion_id
+				where x.jardin_id = ? and x.tipo = 'matricula' and x.ciclo_lectivo = ? and l.estado = 'publicada'
+				  and not x.borrada group by x.alumno_id, l.periodo""").params(school, year)
+				.query((rs, i) -> {
+					billed.merge(rs.getString(1), rs.getLong(3), Long::sum);
+					publishedMonths.computeIfAbsent(rs.getString(1), k -> new HashSet<>())
+							.add(YearMonth.from(rs.getObject(2, LocalDate.class)));
+					return 0;
+				}).list();
 		List<Student> students = jdbc.sql("""
 				select id, familia_id, jornada_id, fecha_alta, fecha_baja, fecha_nacimiento, grupo_sala
 				from public.alumnos where jardin_id = ? order by fecha_nacimiento, id""").param(school)
 				.query((rs, i) -> new Student(new StudentInput(rs.getString(1), rs.getString(2), rs.getString(3),
 						rs.getObject(4, LocalDate.class), rs.getObject(5, LocalDate.class),
-						paid.getOrDefault(rs.getString(1), Set.of())), rs.getObject(6, LocalDate.class),
+						paid.getOrDefault(rs.getString(1), Set.of()), billed.getOrDefault(rs.getString(1), 0L),
+						publishedMonths.getOrDefault(rs.getString(1), Set.of())), rs.getObject(6, LocalDate.class),
 						groupLabel(rs.getString(7))))
 				.list();
 		List<SiblingDiscountStep> steps = steps(jdbc, school);
@@ -175,8 +199,7 @@ public class SettlementRepository {
 				where jardin_id = ? and periodo = ? for update""")
 				.params(school, Date.valueOf(period.atDay(1)))
 				.query((rs, i) -> new Header(rs.getObject(1, UUID.class), rs.getString(2).equals("publicada"),
-						rs.getObject(3, OffsetDateTime.class) == null ? null
-								: rs.getObject(3, OffsetDateTime.class).toLocalDate()))
+						argentinaDate(rs.getObject(3, OffsetDateTime.class))))
 				.optional().orElseThrow(NotFoundException::new);
 	}
 
@@ -216,8 +239,10 @@ public class SettlementRepository {
 		List<StudentInput> untraced = ctx.inputs().stream().filter(s -> !withTrace.contains(s.id())
 				&& SettlementGenerator.isActiveIn(s, period)).toList();
 		List<SettlementError> errors = SettlementGenerator.generate(period, ctx.settings(), untraced).errors();
-		Draft draft = new Draft(period, header.published(), lines, errors, deleted);
-		return new Stored(header.id(), draft, header.publishedOn(), draft.missingStudents(ctx.inputs()).size());
+		// Un mes publicado es lo que se publicó: los alumnos cargados después no son errores ni faltantes.
+		Draft draft = new Draft(period, header.published(), lines, header.published() ? List.of() : errors, deleted);
+		int missing = header.published() ? 0 : draft.missingStudents(ctx.inputs()).size();
+		return new Stored(header.id(), draft, header.publishedOn(), missing);
 	}
 
 	private void insertLine(JdbcClient jdbc, UUID school, UUID liquidation, YearMonth period, DraftLine l) {
@@ -413,7 +438,7 @@ public class SettlementRepository {
 		return transaction.executeAsAdmin((member, jdbc) -> {
 			UUID school = member.schoolId();
 			int year = latestYear(jdbc, school);
-			Context ctx = context(jdbc, school, YearMonth.now(), year);
+			Context ctx = context(jdbc, school, YearMonth.now(ZONE), year);
 			return Adjustment.preview(ctx.settings(), strings(optionIds), pct);
 		});
 	}
@@ -440,7 +465,7 @@ public class SettlementRepository {
 				save(jdbc, school, stored.id(), stored.draft(), next);
 				recalculated++;
 			}
-			Context prices = context(jdbc, school, YearMonth.now(), latestYear(jdbc, school));
+			Context prices = context(jdbc, school, YearMonth.now(ZONE), latestYear(jdbc, school));
 			Adjustment.preview(prices.settings(), ids, pct);
 			for (UUID option : optionIds) {
 				ScheduleOption current = prices.settings().option(option.toString());
@@ -470,7 +495,7 @@ public class SettlementRepository {
 		return jdbc.sql("""
 				select max(ciclo_lectivo) from (select ciclo_lectivo from public.matriculas where jardin_id = :s
 				  union select ciclo_lectivo from public.meses_matricula where jardin_id = :s) c""")
-				.param("s", school).query(Integer.class).optional().orElse(YearMonth.now().getYear() + 1);
+				.param("s", school).query(Integer.class).optional().orElse(YearMonth.now(ZONE).getYear() + 1);
 	}
 
 	private static Set<String> strings(Set<UUID> ids) {
@@ -484,6 +509,13 @@ public class SettlementRepository {
 			UUID school = member.schoolId();
 			UUID option = jdbc.sql("select jornada_id from public.alumnos where jardin_id = ? and id = ?")
 					.params(school, studentId).query(UUID.class).optional().orElseThrow(NotFoundException::new);
+			boolean paidInFull = jdbc.sql("""
+					select exists (select 1 from public.matriculas_pagadas
+					  where jardin_id = ? and alumno_id = ? and ciclo_lectivo = ?)""")
+					.params(school, studentId, schoolYear).query(Boolean.class).single();
+			if (paidInFull) {
+				return new PendingEnrollment(schoolYear, 0);
+			}
 			long fee = matriculaFee(jdbc, school, option, schoolYear);
 			long billed = jdbc.sql("""
 					select coalesce(sum(x.monto), 0) from public.lineas_liquidacion x
@@ -515,6 +547,37 @@ public class SettlementRepository {
 			}
 			return null;
 		});
+	}
+
+	// --- Cambios en la matrícula de un ciclo ---
+
+	/**
+	 * Rechaza quitar un mes del ciclo que ya tiene una cuota publicada: ese monto ya se cobró.
+	 */
+	void assertPublishedInstallmentsStay(JdbcClient jdbc, UUID school, int year, List<LocalDate> months) {
+		List<LocalDate> published = jdbc.sql("""
+				select distinct l.periodo from public.lineas_liquidacion x
+				join public.liquidaciones l on l.id = x.liquidacion_id
+				where x.jardin_id = ? and x.tipo = 'matricula' and x.ciclo_lectivo = ? and l.estado = 'publicada'
+				  and not x.borrada""").params(school, year)
+				.query((rs, i) -> rs.getObject(1, LocalDate.class)).list();
+		if (published.stream().anyMatch(month -> !months.contains(month))) {
+			throw new SettlementRuleException("published_enrollment_month",
+					"No se puede quitar un mes de matrícula que ya está publicado");
+		}
+	}
+
+	/** Recalcula las cuotas de matrícula de todos los borradores después de cambiar los meses o el valor. */
+	void resyncEnrollment(JdbcClient jdbc, UUID school, int year) {
+		List<YearMonth> drafts = jdbc.sql("""
+				select periodo from public.liquidaciones where jardin_id = ? and estado = 'borrador' order by periodo""")
+				.param(school).query((rs, i) -> YearMonth.from(rs.getObject(1, LocalDate.class))).list();
+		for (YearMonth period : drafts) {
+			Context ctx = context(jdbc, school, period, year);
+			Stored stored = load(jdbc, school, period, ctx);
+			save(jdbc, school, stored.id(), stored.draft(),
+					stored.draft().syncEnrollment(ctx.settings(), ctx.inputs(), ids()));
+		}
 	}
 
 	// --- Descuento por hermanos ---

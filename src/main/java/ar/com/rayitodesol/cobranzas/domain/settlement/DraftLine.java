@@ -29,6 +29,13 @@ public record DraftLine(String id, String studentId, String familyId, ChargeKind
 				enrollmentYear, installment, installments, edited, editReason, discountMode, discountValue, discountBase, siblingDiscount);
 	}
 
+	/** Recalculo de una cuota de matrícula: monto, descripción y numeración, sin marcarla como editada. */
+	DraftLine withInstallment(long newAmount, String newLabel, int newInstallment, int newInstallments) {
+		return new DraftLine(id, studentId, familyId, kind, newLabel, newAmount, scheduleOptionId, addonId,
+				enrollmentYear, newInstallment, newInstallments, edited, editReason, discountMode, discountValue,
+				discountBase, siblingDiscount);
+	}
+
 	DraftLine withSchedule(ScheduleOption option, long newAmount, String reason) {
 		return new DraftLine(id, studentId, familyId, kind, "Cuota " + option.name(), newAmount, option.id(), addonId,
 				enrollmentYear, installment, installments, true, reason, discountMode, discountValue, discountBase, siblingDiscount);

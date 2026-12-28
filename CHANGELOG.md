@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## 0.18.1
+
+Correcciones de la revisión de la etapa 2.
+
+- Matrícula: si cambian los meses o el valor de un ciclo, lo que falta cobrar (valor menos lo ya publicado) se reparte entre los meses sin publicar, y los borradores sin editar se recalculan (monto, numeración y cuota que ya no corresponde). No se pueden quitar del ciclo meses con cuotas publicadas (409, `published_enrollment_month`). El ajuste por inflación usa el mismo reparto.
+- Matrícula en un solo pago: `enrollmentsPaid` de los alumnos se completa y `pending-enrollment` devuelve 0 para un ciclo pagado.
+- Cambio de grupo de sala con el mes en borrador: la jornada de una línea se valida al crearla o cuando cambia, no en cada edición (migración `20261223100000`), así se pueden editar, borrar y ajustar las líneas viejas.
+- Fechas: `publishedOn` y los `YearMonth.now()` usan `America/Argentina/Buenos_Aires`.
+- Un mes publicado ya no informa `errors` ni `missingStudentCount` por alumnos cargados después de publicar.
+
 ## 0.18.0
 
 - Endpoints de la liquidación: generar, ver, listar el año, editar y borrar líneas con motivo, cambiar la jornada, marcar adicionales, sumar altas, agregar bonificaciones y publicar. Los totales los calcula el back.

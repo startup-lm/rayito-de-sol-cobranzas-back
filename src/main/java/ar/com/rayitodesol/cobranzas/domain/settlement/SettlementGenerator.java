@@ -42,6 +42,21 @@ public final class SettlementGenerator {
 	}
 
 	/**
+	 * Monto de la cuota de matrícula de {@code period}: lo que falta cobrar (el valor menos lo ya publicado) se
+	 * reparte entre los meses del ciclo que todavía no están publicados. Devuelve null si el mes no es una cuota
+	 * pendiente de ese alumno.
+	 */
+	public static Long enrollmentInstallmentFor(long fee, StudentInput student, YearMonth period,
+			List<YearMonth> months) {
+		List<YearMonth> open = months.stream().filter(m -> !student.publishedEnrollmentMonths().contains(m)).toList();
+		int index = open.indexOf(period);
+		if (index < 0) {
+			return null;
+		}
+		return enrollmentInstallment(Math.max(0, fee - student.billedEnrollment()), index + 1, open.size());
+	}
+
+	/**
 	 * Cuota del mes de alta: (días del mes - día de alta + 1) / días del mes, al múltiplo de 100 más cercano.
 	 * Regla provisoria, a confirmar con el cliente.
 	 */
@@ -82,12 +97,13 @@ public final class SettlementGenerator {
 		List<YearMonth> months = settings.enrollmentMonths();
 		int position = months.indexOf(period);
 		int year = settings.enrollmentSchoolYear();
-		if (position >= 0 && !student.paidEnrollmentYears().contains(year)) {
+		Long installment = position < 0 || student.paidEnrollmentYears().contains(year) ? null
+				: enrollmentInstallmentFor(option.enrollmentFee(), student, period, months);
+		if (installment != null) {
 			int total = months.size();
 			lines.add(new GeneratedLine(student.id(), student.familyId(), ChargeKind.MATRICULA,
-					"Matrícula " + year + " (cuota " + (position + 1) + " de " + total + ")",
-					enrollmentInstallment(option.enrollmentFee(), position + 1, total), option.id(), year,
-					position + 1, total));
+					"Matrícula " + year + " (cuota " + (position + 1) + " de " + total + ")", installment,
+					option.id(), year, position + 1, total));
 		}
 	}
 }

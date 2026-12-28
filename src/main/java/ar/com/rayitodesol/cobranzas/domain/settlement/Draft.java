@@ -270,6 +270,60 @@ public record Draft(YearMonth period, boolean published, List<DraftLine> lines, 
 				.toList());
 	}
 
+	/**
+	 * Recalcula las cuotas de matrícula de un ciclo cuando cambian sus meses o su valor. Las cuotas sin editar
+	 * toman el nuevo monto y la nueva numeración; las que ya no corresponden a un mes del ciclo se quitan; se
+	 * agrega la del mes si falta. Las cuotas editadas, las borradas y las de quien pagó la matrícula en un solo
+	 * pago no se tocan ni se reviven.
+	 */
+	public Draft syncEnrollment(SettlementSettings settings, List<StudentInput> students, Supplier<String> ids) {
+		requireDraft();
+		int year = settings.enrollmentSchoolYear();
+		List<YearMonth> months = settings.enrollmentMonths();
+		int position = months.indexOf(period);
+		List<DraftLine> next = new ArrayList<>();
+		java.util.Set<String> handled = new java.util.HashSet<>();
+		for (DraftLine line : lines) {
+			boolean target = line.kind() == ChargeKind.MATRICULA && line.enrollmentYear() != null
+					&& line.enrollmentYear() == year;
+			if (!target || line.edited()) {
+				next.add(line);
+				continue;
+			}
+			StudentInput student = students.stream().filter(s -> s.id().equals(line.studentId())).findFirst()
+					.orElse(null);
+			ScheduleOption option = settings.option(line.scheduleOptionId());
+			Long amount = student == null || option == null || position < 0 ? null
+					: SettlementGenerator.enrollmentInstallmentFor(option.enrollmentFee(), student, period, months);
+			if (amount == null) {
+				continue;
+			}
+			handled.add(line.studentId());
+			next.add(line.withInstallment(amount, "Matrícula " + year + " (cuota " + (position + 1) + " de "
+					+ months.size() + ")", position + 1, months.size()));
+		}
+		for (StudentInput student : students) {
+			boolean covered = handled.contains(student.id()) || lines.stream().anyMatch(l -> l.studentId().equals(student.id())
+					&& l.kind() == ChargeKind.MATRICULA && l.enrollmentYear() != null && l.enrollmentYear() == year)
+					|| deletedLines.stream().anyMatch(d -> d.line().studentId().equals(student.id())
+							&& d.line().kind() == ChargeKind.MATRICULA);
+			boolean hasLines = lines.stream().anyMatch(l -> l.studentId().equals(student.id()));
+			ScheduleOption option = settings.option(student.scheduleOptionId());
+			if (covered || !hasLines || option == null || position < 0
+					|| student.paidEnrollmentYears().contains(year)
+					|| !SettlementGenerator.isActiveIn(student, period)) {
+				continue;
+			}
+			Long amount = SettlementGenerator.enrollmentInstallmentFor(option.enrollmentFee(), student, period, months);
+			if (amount != null) {
+				next.add(new DraftLine(ids.get(), student.id(), student.familyId(), ChargeKind.MATRICULA,
+						"Matrícula " + year + " (cuota " + (position + 1) + " de " + months.size() + ")", amount,
+						option.id(), null, year, position + 1, months.size(), false, null));
+			}
+		}
+		return withLines(next);
+	}
+
 	/** Alumnos con al menos una línea editada o borrada. */
 	public long editedStudentCount() {
 		return java.util.stream.Stream.concat(lines.stream().filter(DraftLine::edited).map(DraftLine::studentId),

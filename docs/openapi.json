@@ -1932,7 +1932,9 @@
           },
           "enrollmentsPaid" : {
             "type" : "array",
-            "items" : { }
+            "items" : {
+              "$ref" : "#/components/schemas/EnrollmentPaid"
+            }
           },
           "firstName" : {
             "type" : "string"
