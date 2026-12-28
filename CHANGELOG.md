@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.14.0
+
+- Dominio de la edición del borrador (`Draft`): editar y borrar líneas con motivo obligatorio, cambio de jornada dentro del grupo de sala, adicionales a mes vencido y "sumar altas nuevas" sin revivir líneas borradas.
+- Una liquidación publicada rechaza cualquier cambio con `SettlementRuleException` y un código estable (el front ignora el cambio; el back lo rechaza).
+- Tests portados de `settlement.test.ts` del front.
+
 ## 0.13.0
 
 - Dominio de la generación del mes (`domain/settlement`): cuota, materiales y cuotas de matrícula, con matrícula pagada en un solo pago, bajas y alumnos sin precio como error.
