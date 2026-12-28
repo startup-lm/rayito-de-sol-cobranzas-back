@@ -12,6 +12,12 @@ public record DraftLine(String id, String studentId, String familyId, ChargeKind
 				enrollmentYear, installment, installments, true, reason);
 	}
 
+	/** Recalculo automático (ajuste de precios): cambia el monto sin marcar la línea como editada. */
+	DraftLine withAmount(long newAmount) {
+		return new DraftLine(id, studentId, familyId, kind, label, newAmount, scheduleOptionId, addonId,
+				enrollmentYear, installment, installments, edited, editReason);
+	}
+
 	DraftLine withSchedule(ScheduleOption option, long newAmount, String reason) {
 		return new DraftLine(id, studentId, familyId, kind, "Cuota " + option.name(), newAmount, option.id(), addonId,
 				enrollmentYear, installment, installments, true, reason);

@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 0.16.0
+
+- Dominio del ajuste por inflación (`Adjustment`): vista previa y aplicación por jornada, con porcentaje mayor que 0 y hasta 100 y hasta 2 decimales.
+- Solo se recalculan las líneas de borrador sin editar (cuota y cuotas de matrícula pendientes); no se tocan meses publicados, líneas editadas, materiales, adicionales ni matrícula pagada en un solo pago.
+- La cuota del mes de alta mantiene la proporción al ajustarse.
+- Tests portados de `adjustment.test.ts` del front.
+
 ## 0.15.0
 
 - Dominio de publicar: no se publica con alumnos sin precio y una publicada no se vuelve a publicar ni a cambiar.

@@ -44,7 +44,7 @@ public record Draft(YearMonth period, boolean published, List<DraftLine> lines, 
 		return reason.strip();
 	}
 
-	private Draft withLines(List<DraftLine> newLines) {
+	Draft withLines(List<DraftLine> newLines) {
 		return new Draft(period, published, newLines, errors, deletedLines);
 	}
 
